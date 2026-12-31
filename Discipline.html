@@ -1256,6 +1256,15 @@ footer {justify-content:flex-end;gap:10px;margin-top:26px}
 .sync-repo small {color:#b4adc9;font-size:12px}
 .sync-repo b{font-size:14px;font-weight:680;overflow-wrap:anywhere}
 .sync-panel .sync-fields{display:grid;gap:13px}
+.sync-trust {display:grid;gap:8px;padding:14px;border:1px solid #393645;border-radius:14px;
+  background:#1e1d28;transition:background .28s,border-color .28s}
+.sync-trust:has(input:checked){background:#29233b;border-color:#7458a6}
+.sync-trust .motion-option{font-size:14px;letter-spacing:-.02em;line-height:1.35}
+.sync-trust p{font-size:12px;color:#b9b6cb}
+.sync-trust:has(input:checked) p{color:#d1c9e6}
+.sync-panel .sync-trust input:focus-visible{outline-offset:3px}
+.sync-panel:has([name="token"]) .modal-content{gap:12px}
+@media(max-width:390px){.sync-trust{padding:12px}.sync-trust .motion-option svg{display:none}}
 .sync-panel .sync-alt{color:var(--pale);font-size:14px;font-weight:620;padding:6px;min-height:32px}
 .sync-panel .sync-danger,#sync-error {color:#ffa3b9}
 .sync-panel .sync-list{padding-left:19px;max-height:24vh;overflow:auto;color:#ddd9ee;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
@@ -1838,6 +1847,7 @@ window.DisciplineIcons = {
 (() => {
   'use strict';
   const storageKey = 'discipline.github.vault.v1';
+  const trustKey = 'discipline.github.device.v1';
   const version = 1;
   const storageError = 'Нет доступа к хранилищу браузера. Проверьте разрешения сайта.';
   let generation = 0;
@@ -1860,31 +1870,90 @@ window.DisciplineIcons = {
     catch { throw new Error(storageError); }
   }
 
-  function clear() {
+  // Only an opaque reference is kept in localStorage. IndexedDB can persist
+  // a non-extractable CryptoKey using the browser's structured clone support.
+  function canTrust() {
+    try { return supported() && !!window.indexedDB; }
+    catch { return false; }
+  }
+  function deviceId() {
+    try { return window.localStorage.getItem(trustKey) || ''; }
+    catch { return ''; }
+  }
+  function deviceKey(operation, id, key) {
+    return new Promise((resolve, reject) => {
+      let db, done = false;
+      const finish = (ok, result) => {
+        db?.close();
+        if (done) return;
+        done = true;
+        clearTimeout(timeout);
+        if (ok) resolve(result);
+        else reject(new Error('Браузер не разрешил использовать ключ устройства.'));
+      };
+      const fail = () => finish(false);
+      const timeout = setTimeout(fail, 5500);
+      try {
+        const request = window.indexedDB.open('discipline.github.devices', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('keys');
+        request.onerror = request.onblocked = fail;
+        request.onsuccess = () => {
+          db = request.result;
+          if (done) return db.close();
+          db.onversionchange = () => db.close();
+          try {
+            const tx = db.transaction('keys', operation === 'get' ? 'readonly' : 'readwrite');
+            tx.onabort = tx.onerror = fail;
+            const keys = tx.objectStore('keys');
+            const result = operation === 'put' ? keys.put(key, id) :
+              operation === 'get' ? keys.get(id) : keys.delete(id);
+            tx.oncomplete = () => finish(true, result.result);
+          } catch { fail(); }
+        };
+      } catch { fail(); }
+    });
+  }
+  function removeKey(id) {
+    if (id) return deviceKey('delete', id).catch(() => {});
+  }
+  function untrust() {
     generation++;
+    let id;
+    try {
+      id = window.localStorage.getItem(trustKey);
+      if (id) window.localStorage.removeItem(trustKey);
+    }
+    catch { throw new Error('Не удалось отключить автовход. ' + storageError); }
+    return removeKey(id);
+  }
+
+  function clear() {
+    untrust();
     try { window.localStorage.removeItem(storageKey); }
     catch { throw new Error('Не удалось удалить токен. ' + storageError); }
   }
 
-  function context(repo, password) {
+  function context(repo) {
     if (!supported()) throw new Error('Защищённое хранение недоступно. Откройте приложение по HTTPS или на localhost и разрешите локальное хранение.');
     const name = typeof repo === 'string' ? repo : repo?.fullName;
     if (typeof name !== 'string' || !/^[^\s/]+\/[^\s/]+$/.test(name.trim())) {
       throw new Error('Укажите владельца и название репозитория в формате owner/repo.');
     }
-    if (typeof password !== 'string' || !password.trim()) throw new Error('Введите пароль для токена.');
     return new TextEncoder().encode('discipline/github-token/v' + version + '/' + name.trim().toLowerCase());
+  }
+  function checkPassword(password) {
+    if (typeof password !== 'string' || !password.trim()) throw new Error('Введите пароль для токена.');
   }
 
   // The key derivation parameters are fixed for the version, never read from storage.
-  async function derive(password, salt) {
+  async function derive(password, salt, usages) {
     const subtle = window.crypto.subtle;
     const raw = new TextEncoder().encode(password);
     try {
       const base = await subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']);
       return await subtle.deriveKey(
         { name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        base, { name: 'AES-GCM', length: 256 }, false, usages
       );
     } finally { raw.fill(0); }
   }
@@ -1897,48 +1966,89 @@ window.DisciplineIcons = {
     return bytes;
   }
 
-  async function save(repo, token, password) {
-    const additionalData = context(repo, password);
+  async function save(repo, token, password, stillActive = () => true) {
+    checkPassword(password);
+    const additionalData = context(repo);
     if (typeof token !== 'string' || !token.trim()) throw new Error('Введите токен GitHub.');
     const previous = read(), request = ++generation;
     let payload;
     try {
       const salt = window.crypto.getRandomValues(new Uint8Array(16));
       const iv = window.crypto.getRandomValues(new Uint8Array(12));
-      const key = await derive(password, salt);
+      const key = await derive(password, salt, ['encrypt']);
       const bytes = new TextEncoder().encode(token);
       try {
         const result = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData, tagLength: 128 }, key, bytes);
         payload = JSON.stringify({ version, salt: encode(salt), iv: encode(iv), ciphertext: encode(new Uint8Array(result)) });
       } finally { bytes.fill(0); }
     } catch { throw new Error('Не удалось зашифровать токен.'); }
-    if (request !== generation || read() !== previous) throw new Error('Сохранение отменено. Данные токена изменились.');
+    if (request !== generation || read() !== previous || !stillActive()) throw new Error('Сохранение отменено. Данные токена изменились.');
     try { window.localStorage.setItem(storageKey, payload); }
     catch { throw new Error('Не удалось сохранить токен. Проверьте свободное место и разрешения сайта.'); }
+    await untrust();
   }
 
-  async function unlock(repo, password) {
-    const additionalData = context(repo, password);
+  async function openSaved(repo, password, keyId) {
+    const additionalData = context(repo);
+    if (!keyId) checkPassword(password);
     const raw = read(), request = generation;
     if (raw === null) throw new Error('В этом браузере нет сохранённого токена.');
-    let token;
+    let token, key;
     try {
       const payload = JSON.parse(raw);
       if (payload.version !== version || Object.keys(payload).length !== 4) throw new Error();
       const salt = decode(payload.salt), iv = decode(payload.iv), ciphertext = decode(payload.ciphertext);
       if (salt.length !== 16 || iv.length !== 12 || ciphertext.length <= 16) throw new Error();
-      const key = await derive(password, salt);
+      key = keyId ? await deviceKey('get', keyId) : await derive(password, salt, ['decrypt']);
+      if (!key || key.extractable || key.algorithm.name !== 'AES-GCM' ||
+          key.usages.length !== 1 || key.usages[0] !== 'decrypt') throw new Error();
       const bytes = new Uint8Array(await window.crypto.subtle.decrypt(
         { name: 'AES-GCM', iv, additionalData, tagLength: 128 }, key, ciphertext
       ));
       try { token = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
       finally { bytes.fill(0); }
     } catch { throw new Error('Не удалось открыть токен. Проверьте пароль и репозиторий. Возможно, запись повреждена.'); }
-    if (request !== generation || read() !== raw) throw new Error('Данные токена изменились. Попробуйте ещё раз.');
-    return token;
+    if (request !== generation || read() !== raw || (keyId && keyId !== deviceId()))
+      throw new Error('Данные токена изменились. Попробуйте ещё раз.');
+    return {token, key, raw, request};
   }
 
-  window.DisciplineVault = Object.freeze({ supported, exists, save, unlock, clear });
+  async function unlock(repo, password) {
+    return (await openSaved(repo, password)).token;
+  }
+  async function trust(repo, password, activeToken, stillActive) {
+    const previousId = deviceId();
+    const {token, key, raw, request} = await openSaved(repo, password);
+    if (activeToken !== token || !stillActive()) throw new Error('Подключение изменилось.');
+    const id = encode(window.crypto.getRandomValues(new Uint8Array(16)));
+    try {
+      await deviceKey('put', id, key);
+      // Check the persisted key against the existing vault before enabling it.
+      const persisted = await deviceKey('get', id);
+      if (!persisted || persisted.extractable || !persisted.usages.includes('decrypt') ||
+          request !== generation || read() !== raw || deviceId() !== previousId || !stillActive())
+        throw new Error();
+      window.localStorage.setItem(trustKey, id);
+    } catch {
+      await removeKey(id);
+      throw new Error('Автовход недоступен. Используйте обычную разблокировку.');
+    }
+    await removeKey(previousId);
+  }
+  async function automatic(repo) {
+    const id = deviceId();
+    if (!id || !exists()) return null;
+    try { return (await openSaved(repo, null, id)).token; }
+    catch {
+      if (deviceId() === id) untrust();
+      throw new Error('Ключ устройства недоступен. Введите пароль ещё раз.');
+    }
+  }
+  window.DisciplineVault = Object.freeze({
+    supported, exists, save, unlock, clear, trust, untrust, automatic, canTrust,
+    trusted: () => exists() && !!deviceId(),
+    isAccessKey: key => key === null || key === storageKey || key === trustKey
+  });
 })();
 
 </script>
@@ -1962,6 +2072,8 @@ window.DisciplineIcons = {
       conflict:['switch','Выбрать','Выберите версию изменённых записей']
     };
     let store=null, token='', timer, running=false, again=false, lastSync, error='', conflict=null, decision=null;
+    let accessVersion=0, restoring=false;
+    const validToken=value=>/^github_pat_[a-zA-Z0-9_]{20,}$/.test(value);
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const idle=()=>status(V.exists()?'locked':'local');
     function status(state,message=''){
@@ -2052,7 +2164,13 @@ window.DisciplineIcons = {
           return;
         }
       }catch(e){
-        if(store===active)status('error',e.message||'Проверьте соединение и права токена.');
+        if(store===active){
+          if(e.code==='auth'){
+            disconnect();
+            try{V.untrust();}catch{}
+          }
+          status('error',e.message||'Проверьте соединение и права токена.');
+        }
       }finally{
         running=false;
         if(again){again=false;schedule(250);}
@@ -2072,17 +2190,26 @@ window.DisciplineIcons = {
       const node=form.querySelector('#sync-error');
       if(node){node.textContent=message;node.hidden=!message;}
     }
-    function lock(){
+    function disconnect(){
+      accessVersion++;
       clearTimeout(timer);
       token='';store=null;conflict=decision=null;
-      lastSync=null;
+      lastSync=null;restoring=false;again=false;
       idle();
-      closeModal();
+    }
+    function lock(){
+      disconnect();
+      try{
+        const wasTrusted=V.trusted();
+        V.untrust();
+        closeModal();
+        if(wasTrusted)toast('Автовход отключён');
+      }catch(e){closeModal();toast('Сеанс закрыт. '+e.message);}
     }
     function forget(){
       panel({title:'Забыть токен?',body:`<p>Удалится только сохранённый ключ в этом браузере. Записи в календаре и на GitHub останутся. Сам токен можно отозвать в настройках GitHub.</p>${problem}`,
         submit:'Забыть',danger:true,onSubmit(_,form){
-          try{V.clear();lock();toast('Токен удалён из браузера');}
+          try{V.clear();disconnect();closeModal();toast('Токен удалён из браузера');}
           catch(e){report(form,e.message);}
           return false;
         }});
@@ -2094,10 +2221,10 @@ window.DisciplineIcons = {
       report(form,'');
       try{
         checkLocal();
-        const password=fields.get('passphrase'), remember=fields.has('remember');
+        const password=fields.get('passphrase'), remember=fields.has('remember'), trust=fields.has('trust');
         const secret=unlock?await V.unlock(repo,password):fields.get('token').trim();
         if(!form.isConnected)return;
-        if(!/^github_pat_[a-zA-Z0-9_]{20,}$/.test(secret))throw new Error('Нужен fine-grained токен GitHub. Проверьте, что он скопирован полностью.');
+        if(!validToken(secret))throw new Error('Нужен fine-grained токен GitHub. Проверьте, что он скопирован полностью.');
         if(remember){
           if(password.trim().length<10)throw new Error('Для защиты токена придумайте отдельный пароль от 10 символов.');
           if(password!==fields.get('confirmPassword'))throw new Error('Пароли не совпадают.');
@@ -2106,13 +2233,25 @@ window.DisciplineIcons = {
         const remote=await candidate.read();
         if(!form.isConnected)return;
         if(!unlock){
-          if(remember)await V.save(repo,secret,password);
+          if(remember)await V.save(repo,secret,password,()=>form.isConnected);
           else if(V.exists())V.clear();
         }
+        let note='';
+        if(unlock&&!trust&&V.trusted())await V.untrust();
+        if(trust&&(unlock||remember)&&form.isConnected){
+          try{
+            await V.trust(repo,password,secret,()=>form.isConnected);
+            note='Автовход включён в этом браузере';
+          }catch{
+            note='Подключено без автовхода. Браузер не сохранил ключ устройства.';
+          }
+        }
         if(!form.isConnected)return;
+        accessVersion++;
         token=secret;store=candidate;
         conflict=decision=null;
         closeModal();
+        if(note)toast(note);
         run(remote);
       }catch(e){
         if(form.isConnected)report(form,e.message);
@@ -2122,10 +2261,16 @@ window.DisciplineIcons = {
       }
     }
 
-    function credentials(unlock){
+    const trustOption=(checked=false)=>V.canTrust()?`
+        <div class="sync-trust">
+          <label class="motion-option">${icon('verified',19)}<span>Доверять этому устройству</span>
+            <input type="checkbox" name="trust" role="switch" aria-describedby="trust-hint" ${checked?'checked':''}></label>
+          <p id="trust-hint">Синхронизация запустится без пароля. Любой, кто откроет этот профиль браузера, сможет читать и менять записи.</p>
+        </div>`:'<p>Этот браузер не поддерживает автовход. Для разблокировки понадобится пароль.</p>';
+    function credentials(unlock,enable=false){
       const passphrase=`<label class="field"><span>Пароль для токена</span>
         <input type="password" name="passphrase" autocomplete="${unlock?'current':'new'}-password" ${unlock?'autofocus required':'minlength="10"'} placeholder="${unlock?'Введите пароль':'От 10 символов'}"></label>`;
-      const body=unlock?`<p>Введите отдельный пароль, который вы задали в Discipline на этом устройстве.</p>${passphrase}
+      const body=unlock?`<p>Введите пароль, который задали в Discipline на этом устройстве.</p>${passphrase}${trustOption(enable)}
           <div class="sync-pair">${action('new','Заменить токен')}${action('forget','Забыть токен','sync-alt sync-danger')}</div>`:
         `<p><a target="_blank" rel="noopener noreferrer" href="${url}">Создайте токен на GitHub ↗</a> В разделе <strong>Only select repositories</strong> выберите только <strong>discipline-data</strong>. Для Contents укажите <strong>Read and write</strong>.</p>
         <label class="field"><span>Токен GitHub</span>
@@ -2134,13 +2279,15 @@ window.DisciplineIcons = {
           <input type="checkbox" name="remember" role="switch" ${V.supported()?'checked':'disabled'}></label>
         <div class="sync-fields" hidden>${passphrase}
           <label class="field"><span>Повторите пароль</span><input type="password" name="confirmPassword" autocomplete="new-password" placeholder="Ещё раз"></label>
-          <p>Придумайте отдельный пароль для Discipline. Он защищает только токен в этом браузере. Записи хранятся в открытом виде на устройстве и в истории закрытого репозитория.</p></div>
+          <p>Задайте отдельный пароль для Discipline. Он защищает сохранённый токен. Записи хранятся в браузере и в истории закрытого репозитория.</p>
+          ${trustOption()}</div>
         <p data-session hidden>Токен будет действовать в приложении до закрытия или обновления страницы. Записи останутся в браузере и на GitHub.</p>
         ${V.exists()?action('back','Вернуться к сохранённому токену'):''}`;
       const form=panel({title:unlock?'Открыть доступ':'Синхронизация',body:card+body+problem,
         submit:unlock?'Разблокировать':'Подключить',
         onSubmit(fields,form){connect(fields,form,unlock);return false;}
       },{new:()=>credentials(false),forget,back:()=>credentials(true)});
+      if(error&&unlock)report(form,error);
       if(!unlock){
         const remember=form.elements.remember;
         const toggle=()=>{
@@ -2148,7 +2295,7 @@ window.DisciplineIcons = {
           form.querySelector('[data-session]').hidden=remember.checked;
           for(const input of form.querySelectorAll('.sync-fields input')){
             input.disabled=!remember.checked;
-            input.required=remember.checked;
+            input.required=remember.checked&&input.type==='password';
           }
         };
         remember.onchange=toggle;
@@ -2168,25 +2315,30 @@ window.DisciplineIcons = {
         ${action('local','Оставить с этого устройства','btn','save')}
         ${action('remote','Взять с GitHub','btn primary','cloud')}
         <button type="button" class="btn" data-action="download">${icon('export',17)}Скачать локальную копию</button>
-        ${action('lock','Отключить синхронизацию')}`},
+        ${action('lock','Отключить синхронизацию')}${problem}`},
         {local:()=>select('local'),remote:()=>select('remote'),lock});
     }
-    function connected(){
+    function connected(copyConfirmed=false){
       const time=lastSync?.toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      const trusted=V.trusted();
       panel({title:'Синхронизация',body:`${card}
         <p><strong>${labels[button.dataset.state][2]}</strong>${time?'<br>Последний обмен · '+esc(time):''}</p>
         <p id="sync-error" role="alert" ${error?'':'hidden'}>${esc(error)}</p>
         ${action('now','Синхронизировать сейчас','btn primary','refresh')}
-        <div class="setting-group"><h3>Доступ на устройствах</h3>
-        <p>${V.exists()?'Токен сохранён под паролем в этом браузере.':'Токен доступен до перезагрузки страницы.'} Вставляйте его только в свою копию Discipline.</p>
-        ${action('copy','Скопировать токен','btn','copy')}
+        <div class="setting-group"><h3>Доступ в этом браузере</h3>
+        ${trusted?`<p><strong>Автовход включён.</strong> Синхронизация запускается без пароля. Чтобы снова запрашивать пароль, нажмите «Заблокировать».</p>`:
+          V.exists()?`<p>При следующем открытии понадобится пароль.</p>${V.canTrust()?action('enable','Включить автовход','btn','verified'):''}`:
+          '<p>Токен доступен до перезагрузки страницы.</p>'}
+        ${action('copy',copyConfirmed?'Скопировать токен сейчас':'Скопировать токен','btn','copy')}
         <div class="sync-pair">
         ${action('lock',V.exists()?'Заблокировать':'Отключить')}
         ${action('new','Заменить токен')}
         ${V.exists()?action('forget','Забыть токен','sync-alt sync-danger'):''}</div></div>`},
-        {now:()=>{closeModal();run();},lock,forget,new:()=>credentials(false),
+        {now:()=>{closeModal();run();},lock,forget,new:()=>credentials(false),enable:()=>credentials(true,true),
           copy:async(form,b)=>{
             if(!token)return;
+            if(V.trusted()&&!copyConfirmed)return confirmCopy();
+            copyConfirmed=false;
             try{
               await navigator.clipboard.writeText(token);
               b.textContent='Токен скопирован';
@@ -2194,22 +2346,59 @@ window.DisciplineIcons = {
             }catch{report(form,'Браузер запретил копирование. Разрешите доступ к буферу обмена и повторите.');}
           }});
     }
+    // A trusted session can sync, but the copy button still needs the password.
+    function confirmCopy(){
+      panel({title:'Доступ к токену',body:`
+        <p>Для копирования токена на другое устройство подтвердите пароль Discipline. Для синхронизации он не нужен.</p>
+        <label class="field"><span>Пароль для токена</span>
+        <input type="password" name="passphrase" autocomplete="current-password" autofocus required></label>${problem}`,
+        submit:'Подтвердить',onSubmit(fields,form){
+          V.unlock(repo,fields.get('passphrase')).then(secret=>{
+            if(!form.isConnected||secret!==token)return;
+            connected(true);
+          }).catch(e=>report(form,e.message));
+          return false;
+        }});
+    }
+    async function resume(){
+      if(!protectedPage||!V.trusted())return;
+      const attempt=++accessVersion;
+      restoring=true;
+      status('syncing');
+      try{
+        const secret=await V.automatic(repo);
+        if(attempt!==accessVersion)return;
+        if(!secret||!V.trusted())return idle();
+        if(!validToken(secret))throw new Error('Проверьте токен GitHub.');
+        token=secret;
+        store=window.createDisciplineStore(secret);
+        run();
+      }catch(e){
+        if(attempt===accessVersion)status('locked',e.message);
+      }finally{
+        if(attempt===accessVersion)restoring=false;
+      }
+    }
     function open(){
       if(!protectedPage)return panel({title:'Защитите токен',body:'<p>На этой странице соединение не защищено. Откройте скачанный файл Discipline.html в браузере на устройстве или используйте localhost. По обычному HTTP в локальной сети доступен только календарь без синхронизации.</p>'});
       if(conflict)return resolveConflict();
       if(store)return connected();
+      if(restoring)return toast('Открываю доступ к GitHub…');
       credentials(V.exists());
     }
     button.onclick=open;
     idle();
+    resume();
     window.addEventListener('online',()=>schedule(100));
     window.addEventListener('focus',()=>{if(!running)schedule(600);});
     document.addEventListener('visibilitychange',()=>{
       if(!document.hidden&&!running)schedule(450);
     });
     window.addEventListener('storage',e=>{
-      if(e.key==='discipline.github.vault.v1'||e.key===null){
-        if(store)lock();else idle();
+      if(V.isAccessKey(e.key)){
+        disconnect();
+        if(document.querySelector('#modal .sync-panel'))closeModal();
+        if(e.key!==null&&e.newValue&&V.trusted())resume();
       }
     });
     setInterval(()=>{if(!document.hidden&&!api.busy&&!running)schedule(200);},60000);
