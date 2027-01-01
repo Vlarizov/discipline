@@ -1272,6 +1272,333 @@ footer {justify-content:flex-end;gap:10px;margin-top:26px}
 @media(min-width:791px) and (max-width:980px) {#sync {padding:0 9px;gap:7px} #sync svg{display:none}}
 @media(max-width:370px){#sync {padding:0 8px;gap:6px;font-size:11px} #sync svg{display:none}.account{gap:6px}.sync-panel footer .btn{padding:0 9px}}
 </style>
+  <style>
+.te-form .modal-head {margin-bottom:16px}
+.te-form .modal-content {gap:16px}
+.te-form footer {margin-top:20px}
+.te-form .field {gap:6px}
+.te-form .field input {min-height:44px;max-width:100%;min-width:0}
+.te-place,.te-duration,.te-times {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.te-place {gap:4px;padding:4px;background:#111119;border:1px solid #2e2e3b;border-radius:13px}
+.te-place button,.te-duration button,.te-info button {display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:13px;font-weight:650;color:#b8b5c8;border-radius:9px;min-height:36px}
+.te-place button[aria-pressed=true] {background:#332b4b;color:#dbcaff;box-shadow:inset 0 0 0 1px #b397ff2b}
+.te-schedule {display:grid;align-items:center;grid-template-columns:minmax(0,1fr);gap:10px}
+.te-date.field {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px}
+.te-date input {justify-self:end}
+.te-duration {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.te-duration button {background:#232330;box-shadow:inset 0 0 0 1px #333343;min-height:34px}
+.te-duration button[aria-pressed=true] {background:#33294a;box-shadow:inset 0 0 0 1px #79619d;color:#ddc8ff}
+.te-info {display:flex;align-items:center;justify-content:space-between;gap:7px;
+  color:#b3b0c1;font-size:12px;line-height:1.35;min-height:23px}
+.te-info button {color:var(--pale);font-size:12px;gap:3px;white-space:nowrap;min-height:30px;flex-shrink:0}
+.te-form .field input[aria-invalid=true] {border-color:#e4879e}
+.te-info .te-error {color:#ffa6ba}
+.te-inbox {font-size:13px;padding:4px}
+.te-palette {border:0;padding:0;min-width:0;margin:0}
+.te-palette legend {font-size:14px;color:#dcdae9;font-weight:600;padding:0}
+.te-palette>div {display:grid;grid-template-columns:1.55fr repeat(6,minmax(0,1fr));gap:4px;margin-top:8px;
+  align-items:center;max-width:344px}
+.te-palette label {display:grid;place-items:center;position:relative;cursor:pointer;height:38px;min-width:0}
+.te-palette input {margin:0;position:absolute;inset:0;cursor:pointer;width:100%;height:100%;appearance:none;
+  -webkit-appearance:none;border-radius:10px}
+.te-palette span {pointer-events:none;border-radius:50%;width:23px;height:23px;background:var(--te-color);
+  color:#18111e;display:grid;place-items:center;transition:box-shadow .22s,transform .22s}
+.te-palette svg {opacity:0;stroke-width:3}
+.te-palette :checked+span {box-shadow:0 0 0 2px #191921,0 0 0 3px var(--te-color)}
+.te-palette :checked+span svg {opacity:1}
+.te-palette .te-auto span {border-radius:10px;width:100%;height:34px;font-size:12px;font-weight:700;
+  background:#232330;box-shadow:inset 0 0 0 1px #393847;color:#b8b5c8}
+.te-palette .te-auto :checked+span {background:#342c4a;box-shadow:inset 0 0 0 1px #8066a6;color:#e3d6ff}
+@media (hover:hover) {
+  .te-place button:hover,.te-duration button:not(:disabled):hover {background:#363146;color:#e4d7ff}
+  .te-palette label:not(.te-auto):hover span {transform:scale(1.09)}
+  .te-info button:hover {color:#fff}
+}
+@media (max-width:420px) {
+  .te-form .modal-content {gap:13px}
+  .te-info {font-size:11px}
+  .te-place button {gap:5px}
+  .te-times .field input {padding:0 7px}
+}
+@media (max-width:365px) {
+  dialog .te-form {padding:16px 14px}
+  .te-duration,.te-palette>div {gap:3px}
+  .te-place button,.te-duration button {font-size:12px}
+  .te-palette span {width:20px;height:20px}
+  .te-times {gap:6px}
+  .te-form footer .btn {padding:0 10px;font-size:13px}
+}
+</style>
+  <style>
+/* Time grid */
+.shell.has-time {width:min(1550px,95%);padding-bottom:18px}
+.has-time header {min-height:76px}
+.has-time .hero {min-height:116px;padding:18px 2.45%;border-radius:20px}
+.has-time .hero h1 {font-size:clamp(24px,2.1vw,32px)}
+.has-time .score {margin-top:11px;max-width:290px}
+.has-time .progress-label,.has-time .progress-label>strong {font-size:13px}
+.has-time .track {height:5px;margin-top:8px}
+.has-time footer {margin-top:18px}
+.tl-list-controls {display:flex;justify-content:flex-end;margin:var(--space) 0 -7px}
+.tl-picker .compact {display:none}
+.tl-toolbar,.tl-period,.tl-actions,.tl-date,.tl-switch,.tl-switch button,.tl-head-date,.tl-corner,
+.tl-foot,.tl-foot>span,.tl-foot button,.tl-quick,.tl-inbox-top,.tl-inbox-top h2,.tl-inbox-add,.tl-chip,
+.tl-goal,.tl-empty-add,.tl-strip,.tl-menu {display:flex;align-items:center}
+.tl-toolbar {justify-content:space-between;margin:17px 0;gap:12px}
+.tl-period,.tl-actions {gap:8px}
+.tl-period .icon-btn,.tl-today {border:1px solid var(--line);background:#191921;color:#c5c3d0}
+.tl-today {font-size:13px;font-weight:650;height:36px;border-radius:10px;padding:0 12px}
+.tl-date {gap:5px;letter-spacing:-.03em;font-size:17px;font-weight:715;white-space:nowrap;justify-content:center;padding:0 4px;min-height:36px}
+.tl-date svg {color:var(--muted)}
+.tl-switch {gap:2px;background:#17171f;border-radius:13px;padding:4px;border:1px solid var(--line)}
+.tl-switch button {height:33px;padding:0 14px;gap:7px;justify-content:center;font-size:13px;font-weight:680;letter-spacing:-.015em;border-radius:9px;color:var(--muted)}
+.tl-switch button[aria-pressed=true] {color:#dfceff;background:#342b49;box-shadow:0 2px 6px #0002,inset 0 0 0 1px #b29aff20}
+.tl-inbox-btn[aria-pressed=true] {border-color:#b294fa54;background:#2c243e;color:var(--pale)}
+.tl-inbox-btn b,.tl-inbox-top h2 span {display:grid;place-items:center;min-width:21px;height:21px;font-size:12px;font-weight:705;background:#c4a5ff20;color:var(--pale);border-radius:7px;padding:0 4px}
+.tl-actions .btn {padding:0 13px;font-size:13px}
+.tl-actions .tl-copy {width:42px;padding:0}
+.tl-layout {display:flex;gap:16px;height:clamp(410px,calc(100vh - 291px),1100px);height:clamp(410px,calc(100dvh - 291px),1100px)}
+.tl-board,.tl-inbox {display:flex;flex-direction:column;overflow:hidden;border-radius:18px;min-height:0}
+.tl-board {flex:1;background:#12121a;isolation:isolate}
+.tl-grid,.tl-flex-row,.tl-pool {scrollbar-width:thin;scrollbar-color:#514b62 transparent;overflow:auto;overflow-anchor:none}
+.tl-grid {flex:1;min-height:0;position:relative;--axis:65px;--hour:68px;--rule:#2e2e39;--faint:#21212c;--selected:#8974e00e}
+.tl-grid:focus-visible {outline-offset:-2px}
+.tl-sheet {position:relative;min-width:calc(var(--axis) + var(--mincol))}
+.tl-tr {display:grid;grid-template-columns:var(--axis) repeat(var(--count),minmax(0,1fr))}
+.tl-pinned {position:sticky;top:0;z-index:5;background:#181820;box-shadow:0 5px 12px #08080b21}
+.tl-weekdays,.tl-strip {height:50px;background:#1c1c26;border-bottom:1px solid var(--rule,#30303a)}
+.tl-strip {flex:none;justify-content:space-evenly}
+.tl-strip button {flex:1;height:100%}
+.tl-head-date {gap:8px;color:#a6a4b7;font-weight:610;font-size:13px;justify-content:center;border-left:1px solid var(--rule);position:relative}
+.tl-head-date b {font-weight:770;font-size:16px;color:#eceaf4;display:grid;place-items:center;width:30px;height:30px;border-radius:10px}
+.tl-head-date[aria-current] b {color:#dbcbff;box-shadow:inset 0 0 0 1.5px #ab8cf2}
+.tl-head-date[aria-pressed=true] {background:#bb9cff0d;color:#d3bcff}
+.tl-head-date[aria-pressed=true] b {background:linear-gradient(145deg,#d2baff,#a689fc);box-shadow:0 3px 16px -6px #8f66ff7a;color:#1e1238}
+.tl-corner,.tl-axis {font-size:11px;font-weight:640;color:#9996ab;position:sticky;left:0;z-index:3;justify-content:center;text-align:center;background:inherit}
+.tl-corner {line-height:1.28}
+.tl-flex-row {max-height:124px;min-height:48px;background:#181820;border-bottom:1px solid #393646;overflow-x:hidden}
+.tl-flex {min-height:47px;border-left:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;gap:4px;padding:5px 4px}
+.tl-day .tl-flex {flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:6px;padding:5px 8px}
+.tl-day .tl-flex>* {max-width:100%}
+.tl-empty-add {color:#737082;flex:1;justify-content:center;border-radius:7px;min-height:30px}
+.tl-goal {color:var(--goal);font-size:12px;font-weight:670;padding:5px 8px;gap:7px;max-width:100%;border-radius:7px}
+.tl-goal span,.tl-title,.tl-block time,.tl-block small {display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.tl-goal .diamond {width:7px;height:7px}
+.tl-hours {height:calc(var(--hour) * 24)}
+.tl-axis {background:#15151f;border-right:1px solid transparent;font-variant-numeric:tabular-nums;font-size:12px;font-weight:590;color:#aba9bd}
+.tl-axis span {position:absolute;left:0;right:0;transform:translateY(-50%)}
+.tl-axis span:first-child {transform:translateY(2px)}
+.tl-axis span:last-child {transform:translateY(-115%)}
+.tl-column {position:relative;cursor:crosshair;border-left:1px solid var(--rule);
+ background-image:linear-gradient(to bottom,var(--rule) 1px,transparent 1px,transparent 50%,var(--faint) 50%,var(--faint) calc(50% + 1px),transparent calc(50% + 1px));
+ background-size:100% var(--hour);user-select:none;-webkit-user-select:none}
+.tl-week .tl-column.is-selected,.tl-week .tl-flex.is-selected {background-color:var(--selected)}
+.tl-marker {position:absolute;z-index:2;height:2px;inset-inline:0;background:#ff789b;pointer-events:none;box-shadow:0 0 7px #ff799888}
+.tl-marker:before {content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#ff789b}
+.tl-guide {position:absolute;inset-inline:3px;z-index:1;pointer-events:none;transform:translateY(-1px);
+  border-top:1px dashed #bb97ffbd;background:linear-gradient(#ad86ff24,transparent);color:#decfff;
+  padding:4px 8px;line-height:1.2;font-size:12px;font-weight:690;font-variant-numeric:tabular-nums}
+.tl-foot {padding:5px 16px;justify-content:space-between;color:#9794a9;gap:8px;min-height:40px;border-top:1px solid var(--line);background:var(--panel)}
+.tl-foot>span,.tl-foot button {gap:7px;font-size:12px;line-height:1.3}
+.tl-zoom {display:flex;gap:2px;align-items:center;margin-left:auto;margin-right:12px}
+.tl-foot .tl-zoom button {font-size:12px;height:28px;min-width:28px;padding:0 4px;justify-content:center;color:#bbb5ce;border-radius:7px}
+.tl-zoom button[data-zoom="0"] {font-variant-numeric:tabular-nums;min-width:46px}
+.tl-zoom button:enabled:hover {color:#ebddff;background:#b897ff16}
+.tl-foot button {color:var(--pale);font-weight:620;white-space:nowrap}
+
+/* Cards and resize handles */
+.tl-item,.tl-lesson {--wash:color-mix(in srgb,var(--tone) 19%,#15151f);--ink:color-mix(in srgb,var(--tone) 80%,white);
+  background:#302a43;background:var(--wash);color:var(--ink);border-radius:8px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 26%,transparent);
+  transition:background .16s,opacity .18s,box-shadow .16s}
+.tl-item,.tl-item .tl-content,.tl-item .tl-title,.tl-edge {touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.tl-item .check {width:26px;height:28px;flex-shrink:0}
+.tl-item .check span {width:15px;height:15px;border-radius:5px;color:var(--tone);border:1.4px solid currentColor}
+.tl-item .check svg {width:12px;height:12px}
+.tl-item .check[aria-checked=true] span {background:var(--tone);border-color:transparent;color:#15151d}
+.tl-item .tl-menu {justify-content:center;flex-shrink:0;height:28px;width:23px;border-radius:6px;color:var(--ink)}
+.tl-chip {flex-shrink:0;min-width:0;min-height:32px}
+.tl-chip .tl-title {flex:1;text-align:left;font-size:12px;font-weight:690;padding:6px 0;min-height:30px}
+.tl-day .tl-chip .tl-title {padding-right:7px}
+.tl-block {position:absolute;top:calc(var(--y) + 1px);left:calc(var(--x) + 2.5px);height:calc(var(--span) - 3px);min-height:21px;
+  width:calc(var(--w) - 5px);container-type:inline-size;box-shadow:inset 3px 0 var(--tone),inset 0 0 0 1px color-mix(in srgb,var(--tone) 28%,transparent)}
+.tl-content {position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:3px;padding:8px 8px 5px 10px}
+.tl-content .tl-title {font-size:13px;font-weight:770;line-height:1.4;min-height:18px;letter-spacing:-.012em}
+.tl-item .tl-content .tl-title {padding-left:20px;padding-right:17px}
+.tl-content time,.tl-content small {font-size:11.5px;line-height:1.4;font-weight:590;color:var(--ink);opacity:.87;white-space:nowrap;min-height:16px;font-variant-numeric:tabular-nums}
+.tl-content small {margin-top:auto;margin-bottom:4px;opacity:.72}
+.tl-block .check,.tl-block .tl-menu {position:absolute;top:3px}
+.tl-block .check {left:4px}
+.tl-block .tl-menu {right:2px}
+.tl-roomy .tl-menu {top:auto;bottom:2px;height:25px}
+.tl-roomy .tl-content {gap:2px;padding:7px 5px 4px 9px}
+.tl-roomy .tl-content .tl-title {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;
+  overflow-wrap:anywhere;line-height:1.28;flex-shrink:0;min-height:17px}
+.tl-item.tl-roomy .tl-content .tl-title {padding-right:0}
+.tl-roomy .tl-content small {padding-right:23px}
+@container (min-width:104px) and (max-width:129px) {
+  .tl-roomy .tl-content .tl-title {font-size:12px}
+  .tl-roomy .tl-content time {font-size:10.5px}
+}
+.tl-week .tl-flex .tl-chip .tl-title {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;max-height:46px;line-height:1.3}
+.tl-content,.tl-quick button,.tl-menu {outline-offset:-2px}
+.tl-grid .tl-item:focus-within {box-shadow:inset 0 0 0 1px var(--tone)}
+.tl-grid .tl-item .tl-content:active {transform:none}
+.tl-edge {position:absolute;inset-inline:0;height:7px;cursor:ns-resize}
+.tl-edge[data-resize=start] {top:0}
+.tl-edge[data-resize=end] {bottom:0}
+.tl-edge::before {content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--tone);opacity:.38;width:min(22px,40%);height:2px;border-radius:2px}
+.tl-small .tl-content {justify-content:center;padding-block:0}
+.tl-small .check,.tl-small .tl-menu {top:50%;translate:0 -50%}
+.tl-small time {display:none}
+.tl-small .tl-edge {height:5px}
+.tl-tiny .tl-edge {height:4px}
+.tl-block.is-done,.tl-chip.is-done,.tl-goal.is-done {opacity:.57}
+.tl-item.is-done .tl-title,.tl-goal.is-done span {text-decoration:line-through}
+.tl-lesson {background:repeating-linear-gradient(135deg,#ffffff06,#ffffff06 4px,transparent 4px,transparent 9px),var(--wash)}
+@container (max-width: 103px) {
+  .tl-block .tl-menu {display:none}
+  .tl-item .tl-content .tl-title {padding-right:0}
+  .tl-block time {font-size:10px}
+}
+@container (max-width: 81px) {
+  .tl-block .check {display:none}
+  .tl-item .tl-content .tl-title {padding:0}
+  .tl-content {padding-inline:7px 3px}
+}
+@container (min-width: 220px) {
+  .tl-content .tl-title {font-size:14px}
+  .tl-content time {font-size:12px}
+  .tl-small .tl-content {flex-direction:row;align-items:center;justify-content:flex-start;gap:4px;padding-right:25px}
+  .tl-small .tl-title {min-width:0}
+  .tl-small time {display:block;flex-shrink:0}
+}
+
+/* Inbox */
+.tl-inbox {width:clamp(225px,18vw,288px);padding:16px;gap:14px}
+.tl-inbox-top {justify-content:space-between}
+.tl-inbox-top h2 {font-size:18px;gap:8px}
+.tl-inbox-top h2 svg {color:var(--pale)}
+.tl-inbox-top .icon-btn {margin-right:-6px}
+.tl-quick {border:1px solid #373645;background:#101018;border-radius:11px;padding-right:2px;transition:border-color .2s}
+.tl-quick input {background:none;border:none;outline:0;flex:1;padding:10px 0 10px 12px;font-size:13px;font-weight:560}
+.tl-quick input::placeholder {color:#a09eb0}
+.tl-quick .icon-btn {color:var(--pale)}
+.tl-quick:focus-within {border-color:var(--accent)}
+.tl-pool {display:flex;flex-direction:column;flex:1;gap:8px}
+.tl-pool .tl-chip {padding:4px 3px}
+.tl-pool .tl-title {font-size:13px;font-weight:650;white-space:normal;overflow-wrap:anywhere;padding:6px 3px;line-height:1.35;max-height:82px}
+.tl-empty {margin:auto 0;text-align:center;padding:12px 4px;line-height:1.45}
+.tl-empty>span {display:grid;place-items:center;margin:0 auto 15px;width:50px;height:50px;border-radius:18px;background:#282335;color:var(--pale)}
+.tl-empty strong {color:#e1dfeb;font-weight:680;font-size:14px}
+.tl-empty p {font-size:13px;margin:6px auto 0;max-width:210px}
+.tl-inbox-add {flex:none;gap:6px;color:var(--pale);font-size:13px;font-weight:650;justify-content:center;min-height:36px;border-radius:9px}
+.tl-dragging,.tl-dragging * {user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
+.tl-item.tl-moving {opacity:.23}
+.tl-preview {position:absolute;inset-inline:2px;pointer-events:none;z-index:3;min-height:20px;border-radius:8px;padding:4px 7px;
+  background:color-mix(in srgb,var(--tone) 30%,#171321);color:#fff;font-size:13px;font-weight:660;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border:1px solid var(--tone);box-shadow:0 6px 23px #07051066}
+.tl-tip {position:fixed;z-index:30;pointer-events:none;color:#181322;background:var(--tone);padding:6px 12px;border-radius:10px;
+  box-shadow:0 6px 24px #07051099;font-size:13px;font-weight:780;white-space:nowrap;font-variant-numeric:tabular-nums}
+.timeline .tl-over {box-shadow:inset 0 0 0 2px var(--accent);background:#292337}
+.tl-insert {outline:1px dashed var(--pale);outline-offset:-1px}
+@media (hover:hover) {
+  .tl-switch button:hover,.tl-head-date:hover,.tl-empty-add:hover,.tl-today:hover,.tl-inbox-add:hover {background:#bb9cff1a;color:#dac6ff}
+  .tl-date:hover,.tl-foot button:hover {color:#eee3ff}
+  .tl-item:hover,.tl-lesson:hover {--wash:color-mix(in srgb,var(--tone) 27%,#15151f)}
+  .tl-edge:hover::before {opacity:1;height:3px}
+  .tl-menu:hover {background:#ffffff19}
+  .tl-goal:hover {background:#ffffff0b}
+}
+@media (max-width:1250px) {
+  .tl-actions .tl-inbox-btn>span {display:none}
+  .tl-switch button {padding:0 10px}
+  .tl-period,.tl-actions {gap:5px}
+  .tl-date {font-size:15px}
+  .tl-inbox {padding:12px}
+  .tl-foot>span {max-width:58%}
+  .tl-foot>span span {line-height:1.35}
+  .tl-grid {--axis:58px}
+}
+@media (max-width:1079px) {
+  .tl-layout {flex-direction:column;height:auto;gap:12px}
+  .tl-board {flex:none;height:clamp(492px,calc(100dvh - 301px),900px)}
+  .tl-inbox {order:-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .tl-inbox-top {grid-row:1;grid-column:1/-1}
+  .tl-inbox-top .icon-btn {height:28px}
+  .tl-pool {grid-column:1/-1;max-height:98px}
+  .tl-inbox-add {grid-row:2;grid-column:2}
+  .tl-empty {padding:2px}
+  .tl-empty>span,.tl-empty strong {display:none}
+  .tl-empty p {max-width:none;margin:0}
+  .tl-today,.tl-actions .primary span {display:none}
+  .tl-switch button {padding:0 8px;gap:5px}
+}
+@media (max-width:790px) {
+  .shell.has-time {width:calc(100% - 24px);padding-bottom:calc(93px + env(safe-area-inset-bottom))}
+  .has-time header {min-height:64px}
+  .has-time .hero {min-height:98px;padding:14px 5%;border-radius:16px}
+  .has-time .hero h1 {font-size:23px}
+  .has-time .score {margin-top:8px;max-width:240px;width:58%}
+  .has-time .progress-label,.has-time .progress-label>strong {font-size:11.5px}
+  .has-time .track {height:4px;margin-top:5px}
+  .tl-toolbar {flex-wrap:wrap;margin:11px 0;gap:9px 5px}
+  .tl-period {flex:1;justify-content:space-between;gap:2px}
+  .tl-date {padding:0;font-size:14px;min-width:0;gap:3px}
+  .tl-period .icon-btn,.tl-actions .btn {padding:0;width:36px;height:36px;min-height:36px;border-radius:10px}
+  .tl-actions .tl-inbox-btn {position:relative}
+  .tl-inbox-btn b {position:absolute;top:-6px;right:-4px;min-width:16px;height:16px;color:#190f2d;background:var(--pale);font-size:10px}
+  .tl-switch {order:3;flex:1 0 100%;padding:3px;border-radius:11px}
+  .tl-switch button {flex:1;height:31px;gap:7px}
+  .tl-board,.tl-inbox {border-radius:15px}
+  .tl-grid {--hour:72px;--axis:53px}
+  .tl-board {height:max(434px,calc(100vh - 359px));height:max(434px,calc(100dvh - 359px - env(safe-area-inset-bottom)))}
+  .tl-axis {font-size:11px}
+  .tl-foot {min-height:33px;padding:6px 9px}
+  .tl-foot button,.tl-foot>span {font-size:11px;gap:4px}
+  .tl-zoom {margin-right:0}
+  .tl-foot>span svg {display:none}
+  .tl-foot>span {max-width:none}
+  .tl-foot button {font-size:0;gap:0;min-width:27px;justify-content:center}
+  .tl-foot button svg {width:17px;height:17px}
+  .tl-strip {height:59px}
+  .tl-strip .tl-head-date {flex-direction:column;font-size:11px;gap:1px}
+  .tl-strip .tl-head-date .diamond {position:absolute;top:7px;right:5px}
+  .tl-strip .tl-head-date b {font-size:15px;height:29px;width:29px}
+  .tl-pool .tl-title {padding-block:3px}
+  .tl-quick input {font-size:16px;padding:7px 0 7px 9px}
+  .tl-inbox {grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .tl-inbox-add {font-size:11px;gap:4px}
+  .tl-inbox-top h2 {font-size:16px}
+  .tl-inbox .tl-quick {min-width:0}
+  .tl-pool {max-height:90px}
+  .tl-flex-row {max-height:96px}
+  .tl-item .check span {width:17px;height:17px}
+  .tl-block:not(.tl-small) .tl-edge {height:9px}
+  .tl-block .tl-menu {width:29px}
+  .tl-day .tl-item .check {width:32px}
+  .tl-day .tl-item .tl-content .tl-title {padding-left:27px;padding-right:23px}
+  .tl-day .tl-item.tl-roomy .tl-content .tl-title {padding-right:0}
+  @container (max-width: 81px) {
+    .tl-day .tl-item .tl-content .tl-title {padding:0}
+  }
+}
+@media (max-width:560px) {
+  .has-time .hero h1 {max-width:80%;font-size:22px}
+  .has-time .hero h1 span {font-size:12px;margin-bottom:3px}
+  .tl-week .tl-date {white-space:normal;line-height:1.12;text-align:center;font-size:13px}
+}
+@media (max-width:380px) {
+  .shell.has-time {width:calc(100% - 16px)}
+  .tl-actions .btn,.tl-period .icon-btn {width:31px;min-height:34px}
+  .tl-date {font-size:13px}
+  .tl-inbox-add {font-size:10px}
+  .tl-inbox-add svg {display:none}
+  .tl-foot {gap:3px}
+  .tl-foot>span {font-size:10px}
+}
+</style>
 </head>
 <body>
   <div class="shell">
@@ -1293,6 +1620,16 @@ footer {justify-content:flex-end;gap:10px;margin-top:26px}
   <script>
 // Lucide · assets/Lucide-LICENSE.txt
 window.DisciplineIcons = {
+  "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>",
+  "columns": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/>",
+  "dayGrid": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4\"/><path d=\"M3 10h18\"/><path d=\"M8 2v4\"/><path d=\"M17 14h-6\"/><path d=\"M13 18H7\"/><path d=\"M7 14h.01\"/><path d=\"M17 18h.01\"/>",
+  "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>",
+  "collapse": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/><path d=\"m8 9 3 3-3 3\"/>",
+  "expand": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/><path d=\"m10 15-3-3 3-3\"/>",
+  "pin": "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>",
+  "minus": "<path d=\"M5 12h14\"/>",
+  "drag": "<path d=\"M12 2v20\"/><path d=\"m15 19-3 3-3-3\"/><path d=\"m19 9 3 3-3 3\"/><path d=\"M2 12h20\"/><path d=\"m5 9-3 3 3 3\"/><path d=\"m9 5 3-3 3 3\"/>",
+  "calendarPlus": "<path d=\"M16 19h6\"/><path d=\"M16 2v4\"/><path d=\"M19 16v6\"/><path d=\"M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5\"/><path d=\"M3 10h18\"/><path d=\"M8 2v4\"/>",
   "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>",
   "lock": "<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>",
   "refresh": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>",
@@ -1392,7 +1729,7 @@ window.DisciplineIcons = {
   // Rebuild every record explicitly. Never merge fields from imported objects.
   function validate(input) {
     record(input);
-    check(input.version === 1, 'Неподдерживаемая версия данных Discipline.');
+    check(input.version === 1 || input.version === 2, 'Неподдерживаемая версия данных Discipline.');
     record(input.tasks);
     check(Array.isArray(input.goals) && Array.isArray(input.activities) && Array.isArray(input.entries));
     const data = empty();
@@ -1421,14 +1758,36 @@ window.DisciplineIcons = {
       return { ...base, done: item.done };
     }
 
+    function task(item) {
+      const base = completable(item);
+      const { time, endTime, color } = item;
+      check(typeof time === 'string' && (time === '' || timePattern.test(time)),
+        'Время дела нужно указать в формате ЧЧ:ММ.');
+      // Keep v1 tasks without a chosen end or color identical on every round trip.
+      const result = { ...base, time };
+      if (endTime !== undefined && endTime !== '') {
+        check(time && typeof endTime === 'string' && (timePattern.test(endTime) || endTime === '24:00') && endTime > time,
+          'Укажите начало и более позднее окончание задачи в пределах одного дня.');
+        result.endTime = endTime;
+      }
+      if (color !== undefined && color !== '') {
+        check(typeof color === 'string' && goalColors.includes(color.toLowerCase()), 'Выберите цвет задачи из палитры.');
+        result.color = color.toLowerCase();
+      }
+      return result;
+    }
+
     for (const [date, list] of Object.entries(input.tasks)) {
       day(date);
       check(Array.isArray(list), 'Неверный формат плана на день.');
-      data.tasks[date] = Array.from(list, item => {
-        const base = completable(item);
-        check(typeof item.time === 'string' && (item.time === '' || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.time)),
-          'Время дела нужно указать в формате ЧЧ:ММ.');
-        return { ...base, time: item.time };
+      data.tasks[date] = Array.from(list, task);
+    }
+    check(input.inbox === undefined || Array.isArray(input.inbox), 'Неверный формат входящих задач.');
+    if (input.inbox?.length) {
+      data.inbox = Array.from(input.inbox, item => {
+        const result = task(item);
+        check(result.time === '', 'Во входящих задачах нельзя назначить время без даты.');
+        return result;
       });
     }
     // Older backups contain one deadline and no university schedule.
@@ -1469,6 +1828,17 @@ window.DisciplineIcons = {
     return data;
   }
 
+  // Earlier clients silently discarded unknown task fields. Mark only files
+  // that need the newer reader, so an old client stops before overwriting them.
+  // The in-memory shape remains stable for comparison and three-way merge.
+  function serialize(input, indent) {
+    const data = validate(input);
+    if (data.inbox?.length || Object.values(data.tasks).some(list => list.some(t => t.endTime || t.color))) {
+      data.version = 2;
+    }
+    return JSON.stringify(data, null, indent);
+  }
+
   function read() {
     let raw;
     try {
@@ -1489,7 +1859,7 @@ window.DisciplineIcons = {
   function write(input) {
     const data = validate(input);
     try {
-      window.localStorage.setItem(key, JSON.stringify(data));
+      window.localStorage.setItem(key, serialize(data));
     } catch (error) {
       throw new Error(error.name === 'QuotaExceededError'
         ? 'В хранилище браузера недостаточно места.'
@@ -1498,7 +1868,7 @@ window.DisciplineIcons = {
     return data;
   }
 
-  window.DisciplineData = Object.freeze({ empty, validate, read, write, validDay, id, key, goalColors });
+  window.DisciplineData = Object.freeze({ empty, validate, serialize, read, write, validDay, id, key, goalColors });
 })();
 
 </script>
@@ -1510,10 +1880,11 @@ window.DisciplineIcons = {
   const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
   const caption = value => String(value).replace(/[<>&"'\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,44);
   const shortDate = date => date.slice(8)+'.'+date.slice(5,7);
-  const describe = row => labels[row.kind]+(row.title?' «'+caption(row.title)+'»':'')+(row.date?' за '+shortDate(row.date):'');
+  const where = date => date==='inbox' ? ' во входящих' : date ? ' за '+shortDate(date) : '';
+  const describe = row => labels[row.kind]+(row.title?' «'+caption(row.title)+'»':'')+where(row.date);
   const group = row => row.kind==='tasks' ? row.date : row.kind;
 
-  // A task keeps its identity when it moves between dates. Order is independent of its fields.
+  // The inbox is an internal task location, so scheduling it is a move, not a deletion.
   function snapshot(input) {
     const data=window.DisciplineData.validate(input);
     const rows=new Map(), order=new Map();
@@ -1522,6 +1893,7 @@ window.DisciplineIcons = {
       for (const item of list) rows.set(item.id,date?{kind,...item,date}:{kind,...item});
     }
     for (const [date,list] of Object.entries(data.tasks)) add(list,'tasks',date);
+    if (data.inbox) add(data.inbox,'tasks','inbox');
     for (const kind of sections) add(data[kind],kind);
     return {rows,order};
   }
@@ -1589,10 +1961,15 @@ window.DisciplineIcons = {
       return a;
     }
     const result={...a};
-    let clash=false;
-    for (const key of Object.keys(old)) {
+    let clash=false, timeClash=false;
+    // Optional task fields may have been added, changed, or cleared on either device.
+    const keys=new Set([...Object.keys(old),...Object.keys(a),...Object.keys(b)]);
+    for (const key of keys) {
       if (a[key]===old[key]) result[key]=b[key];
-      else if (b[key]!==old[key]&&b[key]!==a[key]) clash=true;
+      else if (b[key]!==old[key]&&b[key]!==a[key]) {
+        clash=true;
+        if (key==='time'||key==='endTime') timeClash=true;
+      }
     }
     // Two individually valid changes can invert a date or time interval.
     function restore(from,to) {
@@ -1601,6 +1978,18 @@ window.DisciplineIcons = {
       clash=true;
     }
     if (result.kind==='goals'&&result.start>result.date) restore('start','date');
+    // A competing drag or a conflicting resize must keep one coherent interval.
+    if (result.kind==='tasks') {
+      const sameSlot=(x,y)=>x.date===y.date&&x.time===y.time&&x.endTime===y.endTime;
+      const involvesInbox=old.date==='inbox'||a.date==='inbox'||b.date==='inbox';
+      if (involvesInbox&&!sameSlot(old,a)&&!sameSlot(old,b)&&!sameSlot(a,b)) {
+        // Never attach a time to an undated task or lose the chosen day's interval.
+        result.date=a.date;
+        restore('time','endTime');
+      } else if (timeClash||(result.endTime&&(!result.time||result.time>=result.endTime))) {
+        restore('time','endTime');
+      }
+    }
     if (result.kind==='classes') {
       if (result.date>result.until) restore('date','until');
       if (result.endTime&&result.time>=result.endTime) restore('time','endTime');
@@ -1699,11 +2088,11 @@ window.DisciplineIcons = {
     for (const key of new Set([...a.order.keys(),...b.order.keys()])) {
       const sequence=source=>(source.order.get(key)||[]).filter(id=>rows.has(id)&&group(rows.get(id))===key);
       const sorted=orderIds(sequence(original),sequence(a),sequence(b),()=>{
-        report(sections.includes(key)?'Разный порядок записей':'Разный порядок задач за '+shortDate(key));
+        report(sections.includes(key)?'Разный порядок записей':'Разный порядок задач'+where(key));
       });
       const items=sorted.map(id=>rows.get(id));
       // validate strips internal kind/date metadata, rebuilds clean records and verifies references.
-      if (sections.includes(key)) data[key]=items;
+      if (key==='inbox'||sections.includes(key)) data[key]=items;
       else if (items.length||a.order.get(key)?.length===0||b.order.get(key)?.length===0) data.tasks[key]=items;
     }
     return {data:D.validate(data), conflicts:[...notes]};
@@ -1729,8 +2118,7 @@ window.DisciplineIcons = {
   function encode(data) {
     let bytes;
     try {
-      const validated = window.DisciplineData.validate(data);
-      bytes = new TextEncoder().encode(JSON.stringify(validated)+'\n');
+      bytes = new TextEncoder().encode(window.DisciplineData.serialize(data)+'\n');
     } catch {
       throw failure('format','В локальных данных есть ошибка. Загрузка на GitHub отменена.');
     }
@@ -2950,8 +3338,8 @@ window.createResults = function createResults(api) {
   const DAY = 86400000;
   const plural = (n, variants) => variants[n%100>10 && n%100<15 ? 2 : n%10===1 ? 0 : n%10>1&&n%10<5 ? 1 : 2];
 
-  window.openCopy = function(api, one) {
-    const {day, data, esc, icon, modal} = api;
+  window.openCopy = function(api, one, day=api.day) {
+    const {data, esc, icon, modal} = api;
     const plans = Object.keys(data.tasks).filter(key=>data.tasks[key].length).sort();
     if (!one && !plans.length) {
       modal({title:'Копировать план', body:`<p>Пока нет планов для копирования. Добавьте хотя бы одну задачу в календарь.</p>
@@ -2972,7 +3360,7 @@ window.createResults = function createResults(api) {
       title:one?'Копировать задачу':'Копировать план',
       body:`<div class="cp-source">
         ${one?`${icon('copy',18)}<div class="cp-single"><strong title="${esc(one.title)}">${esc(one.title)}</strong>
-          <small>${format(day)}${one.time?' · '+one.time:''}</small></div>`:
+          <small>${format(day)}${one.time?' · '+one.time+(one.endTime?' – '+one.endTime:''):''}</small></div>`:
           `<label for="cp-from">Откуда</label>
            <select name="source" id="cp-from">${options}</select>${icon('chevronDown',16)}`}
       </div>
@@ -3381,6 +3769,552 @@ window.createResults = function createResults(api) {
   <script>
 (() => {
   'use strict';
+  const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  const clock = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  const finish = value => value === '00:00' ? '24:00' : value;
+  const nativeTime = value => value === '24:00' ? '00:00' : value;
+  const labels = ['Розовый','Оранжевый','Голубой','Мятный','Лиловый','Сиреневый'];
+
+  window.openTaskEditor = (api, {record, date, time, endTime, onSaved}) => {
+    const {esc, icon} = api, D = window.DisciplineData;
+    const initialDay = D.validDay(date) ? date : api.day;
+    const initialTime = time ?? record?.time ?? '';
+    const initialEnd = endTime ?? record?.endTime ?? '';
+    const selected = record?.color || '';
+    let inbox = date === 'inbox';
+    const body = `
+      <div>
+        <label class="field"><span>Задача</span>
+          <input type="text" name="title" placeholder="Что нужно сделать?" required pattern=".*\\S.*"
+            maxlength="500" autocomplete="off" value="${esc(record?.title || '')}">
+        </label>
+        ${api.data.activities.length ? '<div class="title-suggestions" aria-live="polite"></div>' : ''}
+      </div>
+      <div class="te-place" role="group" aria-label="Где сохранить задачу">
+        <button type="button" data-placement="date">${icon('calendar',16)}В календаре</button>
+        <button type="button" data-placement="inbox">${icon('list',16)}Входящие</button>
+      </div>
+      <p class="te-inbox" hidden>Без даты и времени. Когда будете готовы, перетащите задачу на нужный день.</p>
+      <div class="te-schedule">
+        <label class="field te-date"><span>Дата</span>
+          <input type="date" name="date" min="2027-01-01" max="2027-12-31" required value="${esc(initialDay)}">
+        </label>
+        <div class="te-times">
+          <label class="field"><span>Начало</span>
+            <input type="time" name="time" value="${esc(initialTime)}" aria-describedby="te-hint">
+          </label>
+          <label class="field"><span>Конец</span>
+            <input type="time" name="endTime" value="${esc(nativeTime(initialEnd))}" aria-describedby="te-hint">
+          </label>
+        </div>
+        <div class="te-duration" role="group" aria-label="Длительность">
+          ${[15,30,60,90].map((n,i) => `<button type="button" data-duration="${n}">${['15 мин','30 мин','1 ч','1,5 ч'][i]}</button>`).join('')}
+        </div>
+        <div class="te-info">
+          <span id="te-hint" aria-live="polite"></span>
+          <button type="button" data-clear-time>${icon('x',14)}Убрать время</button>
+        </div>
+      </div>
+      <fieldset class="te-palette">
+        <legend>Цвет задачи</legend>
+        <div>
+          <label class="te-auto"><input type="radio" name="color" value="" ${!selected ? 'checked' : ''}><span>Авто</span></label>
+          ${D.goalColors.map((c,i) => `<label style="--te-color:${c}" title="${labels[i]}">
+            <input type="radio" name="color" value="${c}" aria-label="${labels[i]}" ${selected === c ? 'checked' : ''}>
+            <span>${icon('check',15)}</span></label>`).join('')}
+        </div>
+      </fieldset>`;
+    const form = api.modal({
+      title: record ? 'Изменить задачу' : 'Новая задача', body,
+      submit: record ? 'Сохранить' : 'Добавить задачу',
+      onSubmit(fields) {
+        const title = fields.get('title').trim();
+        const day = inbox ? 'inbox' : fields.get('date');
+        const start = inbox ? '' : fields.get('time')?.slice(0, 5) || '';
+        const end = start ? finish(fields.get('endTime')?.slice(0, 5) || '') : '';
+        if (!title || (!inbox && !D.validDay(day)) || (end && end <= start)) return false;
+        return onSaved({title, date:day, time:start, endTime:end, color:fields.get('color') || ''});
+      }
+    });
+    form.classList.add('te-form');
+    const {date:day, time:start, endTime:end} = form.elements;
+    const placement = form.querySelectorAll('[data-placement]');
+    const presets = form.querySelectorAll('[data-duration]');
+    const clear = form.querySelector('[data-clear-time]');
+    const hint = form.querySelector('#te-hint');
+    const durationRow = form.querySelector('.te-duration');
+    const update = () => {
+      const hasStart = !!start.value;
+      const from = hasStart ? minutes(start.value) : 0;
+      const to = end.value ? minutes(finish(end.value)) : Math.min(from + 60, 1440);
+      const invalid = hasStart && to <= from;
+      const length = to - from;
+      const issue = 'Конец должен быть позже начала';
+      end.disabled = inbox || !hasStart;
+      end.setCustomValidity(!inbox && invalid ? issue : '');
+      end.setAttribute('aria-invalid', String(invalid));
+      clear.hidden = durationRow.hidden = !hasStart;
+      for (const button of presets) {
+        const duration = Number(button.dataset.duration);
+        button.disabled = from + duration > 1440;
+        button.setAttribute('aria-pressed', String(!!end.value && duration === length));
+      }
+      hint.classList.toggle('te-error', invalid);
+      hint.textContent = !hasStart ? 'Время можно оставить пустым' : invalid ? issue :
+        !end.value ? `На сетке до ${clock(to)} · ${length} мин` :
+        to === 1440 ? `До конца дня · ${length} мин` : `Длительность · ${length} мин`;
+    };
+    const switchPlace = () => {
+      for (const button of placement) button.setAttribute('aria-pressed', String(inbox === (button.dataset.placement === 'inbox')));
+      day.disabled = start.disabled = inbox;
+      form.querySelector('.te-schedule').hidden = inbox;
+      form.querySelector('.te-inbox').hidden = !inbox;
+      update();
+    };
+    for (const button of placement) button.onclick = () => {
+      inbox = button.dataset.placement === 'inbox';
+      switchPlace();
+    };
+    for (const button of presets) button.onclick = () => {
+      end.value = nativeTime(clock(minutes(start.value) + Number(button.dataset.duration)));
+      update();
+    };
+    clear.onclick = () => {
+      start.value = end.value = '';
+      update();
+    };
+    start.oninput = start.onchange = end.oninput = end.onchange = update;
+    switchPlace();
+    api.bindTitleSuggestions(form);
+    return form;
+  };
+})();
+
+</script>
+  <script>
+(() => {
+  'use strict';
+  const D=window.DisciplineData, clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
+  const pad=n=>String(n).padStart(2,'0'), clock=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+  const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  const end=t=>t.endTime?minutes(t.endTime):Math.min(1440,minutes(t.time)+60);
+  const dow=date=>(new Date(date+'T12:00:00').getDay()+6)%7;
+  const labels='Пн Вт Ср Чт Пт Сб Вс'.split(' ');
+  const first='2027-01-01',last='2027-12-31';
+  const $=(key,parent=document)=>parent.querySelector(key);
+  const all=(key,parent=document)=>[...parent.querySelectorAll(key)];
+  const snap=n=>Math.round(n/15)*15;
+  const percent=n=>100*n/1440+'%';
+  const formatLength=m=>[m>=60?Math.floor(m/60)+' ч':'',m%60?m%60+' мин':''].filter(Boolean).join(' ');
+  const phone=matchMedia('(max-width: 790px)');
+  const side=matchMedia('(min-width: 1080px)');
+  // Assign overlaps to the first free lane. Separate clusters use their full width.
+  function lanes(rows,hour){
+    let ends=[],group=[];
+    const finish=()=>{for(const r of group)r.width=100/ends.length;ends=[];group=[];};
+    for(const row of rows.sort((a,b)=>a.a-b.a||b.b-a.b)){
+      if(ends.length&&ends.every(n=>n<=row.a))finish();
+      let lane=ends.findIndex(n=>n<=row.a);
+      if(lane===-1)lane=ends.length;
+      row.lane=lane;
+      ends[lane]=Math.max(row.b,row.a+21*60/hour);
+      group.push(row);
+    }
+    finish();
+    return rows;
+  }
+  window.createTimeline=api=>{
+    const {icon,esc,dayName,shift,taskList,checkbox}=api;
+    let pointer, nextFocus, memory, inboxMobile=false, draft='', updated, hovered, cancelClick=false;
+    const levels=[.5,.75,1,1.25,1.5,2];
+    const scale=()=>levels.includes(api.prefs.scale)?api.prefs.scale:1;
+    const hour=()=>Math.round((phone.matches?72:68)*scale());
+    const week=()=>{
+      const monday=shift(api.day,-dow(api.day));
+      return labels.map((_,i)=>shift(monday,i)).filter(D.validDay);
+    };
+    const visibleDays=()=>api.view==='week'?week():[api.day];
+    const isOpen=()=>side.matches?api.prefs.inboxOpen!==false:inboxMobile;
+    function showInbox(open=true){
+      if(side.matches){api.prefs.inboxOpen=open;api.storePrefs();}
+      else inboxMobile=open;
+    }
+    const switcher=()=>`<div role="group" aria-label="Вид календаря" class="tl-switch">${[
+      ['day','День','dayGrid'],['week','Неделя','columns'],['list','Список','list']
+    ].map(([mode,name,glyph])=>`<button data-view="${mode}" aria-pressed="${api.view===mode}">${icon(glyph,16)}${name}</button>`).join('')}</div>`;
+    const inboxCount=()=>taskList('inbox').filter(t=>!t.done).length;
+    function toolbar(days){
+      const a=days[0],b=days.at(-1),weekView=api.view==='week';
+      const range=weekView?(a.slice(5,7)===b.slice(5,7)?+a.slice(8):dayName(a))+' – '+dayName(b):dayName(a);
+      const today=api.now(), valid=D.validDay(today);
+      return `<div class="tl-toolbar">
+        <div class="tl-period">
+          <button class="icon-btn" data-turn="-1" aria-label="${weekView?'Предыдущая неделя':'Предыдущий день'}" ${a===first?'disabled':''}>${icon('left',19)}</button>
+          <button class="tl-date" data-action="picker" title="Открыть календарь">${range} ${icon('chevronDown',16)}</button>
+          <button class="icon-btn" data-turn="1" aria-label="${weekView?'Следующая неделя':'Следующий день'}" ${b===last?'disabled':''}>${icon('right',19)}</button>
+          ${valid?`<button class="tl-today" data-action="day" data-date="${today}">Сегодня</button>`:''}
+        </div>
+        ${switcher()}
+        <div class="tl-actions">
+          <button class="tl-inbox-btn btn" data-tl-inbox aria-pressed="${isOpen()}" title="Входящие без даты" aria-label="Входящие, ${inboxCount()}">${icon('inbox',18)}<span>Входящие</span>${inboxCount()?`<b>${inboxCount()}</b>`:''}</button>
+          <button class="btn tl-copy" data-action="copy" aria-label="Копировать план" title="Копировать план на другие даты">${icon('copy',17)}</button>
+          <button class="btn primary" data-action="newTask" aria-label="Добавить задачу">${icon('plus',18)}<span>Добавить</span></button>
+        </div></div>`;
+    }
+    function dateButton(iso){
+      const goals=api.dayGoals(iso);
+      return `<button class="tl-head-date" data-date="${iso}" data-action="day" aria-label="${dayName(iso)}" aria-pressed="${api.day===iso}" ${iso===api.now()?'aria-current="date"':''}>
+        <span>${labels[dow(iso)]}</span><b>${+iso.slice(-2)}</b>
+        ${goals.length?`<i class="diamond" style="--goal:${goals[0].color}"></i>`:''}</button>`;
+    }
+    function tone(t){
+      const linked=api.data.activities.find(a=>a.title===t.title);
+      if(t.color||linked)return t.color||linked.color;
+      let v=0;
+      for(const c of t.title.toLowerCase())v=(v*31+c.codePointAt(0))>>>0;
+      return D.goalColors[v%D.goalColors.length];
+    }
+    const more=t=>`<button class="tl-menu" data-action="taskMenu" data-id="${t.id}" aria-label="Действия с задачей «${esc(t.title)}»">${icon('dots',16)}</button>`;
+    function chip(t,iso){
+      return `<div class="tl-chip tl-item${t.done?' is-done':''}" data-id="${t.id}" data-scope="${iso}" style="--tone:${tone(t)}">
+        ${checkbox(t,false)}
+        <button class="tl-title" title="${esc(t.title)}" data-action="editTask" data-id="${t.id}">${esc(t.title)}</button>${more(t)}</div>`;
+    }
+    function flex(iso){
+      const free=taskList(iso).filter(t=>!t.time);
+      const goals=api.dayGoals(iso);
+      return `<div class="tl-flex${iso===api.day?' is-selected':''}" data-date="${iso}" data-scope="${iso}">
+        ${goals.map(g=>`<button class="tl-goal${g.done?' is-done':''}" data-action="editGoal" data-id="${g.id}" title="Цель · ${esc(g.title)}" style="--goal:${g.color}"><i class="diamond"></i><span>${esc(g.title)}</span></button>`).join('')}
+        ${free.map(t=>chip(t,iso)).join('')}
+        ${!goals.length&&!free.length?`<button class="tl-empty-add" data-action="newTask" aria-label="Без времени на ${dayName(iso)}" title="Добавить без времени">${icon('plus',16)}</button>`:''}
+      </div>`;
+    }
+    function inbox(){
+      const items=taskList('inbox');
+      return `<aside class="panel tl-inbox" aria-label="Входящие" data-scope="inbox">
+        <div class="tl-inbox-top"><h2>${icon('inbox',20)}Входящие <span>${inboxCount()}</span></h2>
+          <button class="icon-btn" data-tl-inbox aria-label="Скрыть входящие">${icon(side.matches?'collapse':'x',18)}</button>
+        </div>
+        <form class="tl-quick"><input name="quick" type="text" maxlength="500" aria-label="Задача без даты" placeholder="Задача без даты" autocomplete="off" value="${esc(draft)}">
+        <button type="submit" class="icon-btn" aria-label="Добавить во входящие">${icon('plus',19)}</button></form>
+        <div class="tl-pool">${items.map(t=>chip(t,'inbox')).join('')}
+          ${!items.length?`<div class="tl-empty"><span>${icon('inbox',26)}</span><strong>Здесь пока пусто</strong><p>Запишите идею или перетащите сюда задачу, чтобы отложить её.</p></div>`:''}
+        </div>
+        <button class="tl-inbox-add" data-action="newTask">${icon('calendarPlus',16)}Добавить с деталями</button>
+      </aside>`;
+    }
+    function block(row,iso){
+      const {t,a,b,lesson,lane,width}=row;
+      const duration=b-a, height=duration*hour()/60, tint=lesson?'#9abaff':tone(t);
+      const title=esc(t.title), range=clock(a)+' – '+clock(b);
+      const text=lesson?'ВУЗ · '+title+(t.location?' · '+esc(t.location):''):title;
+      return `<div class="tl-block ${lesson?'tl-lesson':'tl-item'}${t.done?' is-done':''}${height<53?' tl-small':''}${height<29?' tl-tiny':''}${height>=66?' tl-roomy':''}" data-id="${t.id}" data-scope="${iso}"
+        style="--tone:${tint};--y:${percent(a)};--span:${percent(duration)};--x:${lane*width}%;--w:${width}%" title="${text} · ${range}">
+        <button class="tl-content" data-action="${lesson?'schedule':'editTask'}" data-id="${t.id}" data-date="${iso}" aria-label="${text}, ${range}">
+          <span class="tl-title">${text}</span><time>${range}</time>${height>=95?`<small>${formatLength(duration)}</small>`:''}
+        </button>
+        ${lesson?'':`${checkbox(t,false)}${more(t)}
+        <span class="tl-edge" data-resize="start" title="Изменить начало"></span>
+        <span class="tl-edge" data-resize="end" title="Изменить окончание"></span>`}
+      </div>`;
+    }
+    function column(iso){
+      const rows=taskList(iso).filter(t=>t.time).map(t=>({t,a:minutes(t.time),b:end(t)}));
+      for(const t of window.classesForDay(api.data.classes,iso))rows.push({t,a:minutes(t.time),b:end(t),lesson:true});
+      return `<div class="tl-column${iso===api.day?' is-selected':''}" data-date="${iso}">
+        ${lanes(rows,hour()).map(row=>block(row,iso)).join('')}
+        <div class="tl-marker" aria-hidden="true" hidden></div></div>`;
+    }
+    function render(){
+      const days=visibleDays(), daily=api.view==='day';
+      const hours=Array.from({length:25},(_,i)=>`<span style="top:${percent(i*60)}">${clock(i*60)}</span>`).join('');
+      return `<section class="timeline ${daily?'tl-day':'tl-week'}${isOpen()?' tl-open':''}" aria-label="Расписание">
+        ${toolbar(days)}
+        <div class="tl-layout">
+          <div class="panel tl-board">
+            ${daily?`<div class="tl-strip">${week().map(dateButton).join('')}</div>`:''}
+            <div class="tl-grid" tabindex="0" role="region" aria-label="Сетка времени, 24 часа" style="--hour:${hour()}px;--count:${days.length};--mincol:${daily?0:106*days.length}px">
+              <div class="tl-sheet">
+                <div class="tl-pinned">
+                  ${!daily?`<div class="tl-tr tl-weekdays"><span class="tl-corner">${icon('clock',16)}</span>${days.map(dateButton).join('')}</div>`:''}
+                  <div class="tl-tr tl-flex-row"><span class="tl-corner">Без<br>времени</span>${days.map(flex).join('')}</div>
+                </div>
+                <div class="tl-tr tl-hours"><div class="tl-axis">${hours}</div>${days.map(column).join('')}</div>
+              </div>
+            </div>
+            <div class="tl-foot"><span>${icon('drag',15)}<span>${phone.matches?'Нажмите на час для создания задачи':'Нажмите на сетку, чтобы добавить задачу. Тяните за край, чтобы изменить время.'}</span></span>
+            <div class="tl-zoom" role="group" aria-label="Масштаб сетки">
+              <button data-zoom="-1" aria-label="Уменьшить масштаб" ${scale()===levels[0]?'disabled':''}>${icon('minus',15)}</button>
+              <button data-zoom="0" aria-label="Сбросить масштаб" title="Обычный масштаб">${scale()*100}%</button>
+              <button data-zoom="1" aria-label="Увеличить масштаб" ${scale()===levels.at(-1)?'disabled':''}>${icon('plus',15)}</button>
+            </div>
+            <button data-tl-now title="К текущему часу" aria-label="К текущему часу">${icon('clock',15)}К текущему часу</button></div>
+          </div>
+          ${isOpen()?inbox():''}
+        </div>
+      </section>`;
+    }
+    const minuteAt=(column,y)=>{
+      const r=column.getBoundingClientRect();
+      return (y-r.top)*1440/r.height;
+    };
+    function tick(){
+      const now=new Date();
+      for(const line of all('.tl-marker')){
+        line.hidden=line.parentElement.dataset.date!==api.now();
+        line.style.top=percent(now.getHours()*60+now.getMinutes());
+      }
+    }
+    function beforeRender(){
+      stop();
+      clearInterval(updated);
+      const grid=$('.tl-grid');
+      if(!grid)return;
+      memory={top:grid.scrollTop/$('.tl-column').offsetHeight,left:grid.scrollLeft,typing:document.activeElement?.matches('.tl-quick input'),view:grid.closest('.tl-day')?'day':'week',
+        first:$('.tl-column').dataset.date,free:$('.tl-flex-row').scrollTop,pool:$('.tl-pool')?.scrollTop||0};
+    }
+    function bind(effect){
+      const root=$('.timeline'),grid=$('.tl-grid'),pin=$('.tl-pinned'),column=$('.tl-column');
+      const same=memory?.view===api.view&&memory.first===column.dataset.date;
+      const scrollToTime=(n,smooth=false)=>{
+        const hour=column.offsetHeight/24;
+        grid.scrollTo({top:Math.max(0,n*hour/60-Math.min(.8*hour,(grid.clientHeight-pin.offsetHeight)/4)),
+          behavior:smooth&&api.motion?'smooth':'instant'});
+      };
+      if(nextFocus!=null){
+        scrollToTime(nextFocus);nextFocus=null;
+      }else if(same){
+        grid.scrollTop=memory.top*column.offsetHeight;
+        $('.tl-flex-row').scrollTop=memory.free;
+      }else{
+        const blocks=all('.tl-block');
+        const focused=blocks.filter(b=>b.dataset.scope===api.day);
+        const firstTask=Math.min(...(focused.length?focused:blocks).map(b=>parseFloat(b.style.getPropertyValue('--y'))*14.4));
+        scrollToTime(isFinite(firstTask)?firstTask:480);
+      }
+      if(same)grid.scrollLeft=memory.left;
+      const selected=$('.tl-column.is-selected'), axis=$('.tl-axis');
+      const box=selected.getBoundingClientRect(), left=axis.getBoundingClientRect().right,right=grid.getBoundingClientRect().right;
+      if(box.left<left-1||box.right>right+1)grid.scrollLeft+=box.left-left-(right-left-box.width)/2;
+      if($('.tl-pool')&&same)$('.tl-pool').scrollTop=memory.pool;
+      tick();updated=setInterval(tick,60000);
+      for(const b of all('[data-turn]'))b.onclick=()=>{
+        const next=shift(api.day,+b.dataset.turn*(api.view==='week'?7:1));
+        api.openDay(next<first?first:next>last?last:next);
+      };
+      for(const b of all('[data-tl-inbox]'))b.onclick=()=>{
+        showInbox(!isOpen());api.refresh();
+        if(isOpen()&&api.motion)$('.tl-inbox').animate([{opacity:0,translate:side.matches?'14px 0':'0 -8px'},{opacity:1,translate:'0 0'}],{duration:280,easing:'ease-out'});
+      };
+      $('[data-tl-now]').onclick=()=>scrollToTime(new Date().getHours()*60+new Date().getMinutes(),true);
+      for(const b of all('[data-zoom]'))b.onclick=()=>{
+        const step=+b.dataset.zoom;
+        api.prefs.scale=step?levels[levels.indexOf(scale())+step]:1;
+        api.storePrefs();
+        api.refresh();
+      };
+      const quick=$('.tl-quick');
+      if(quick){
+        const field=quick.elements.quick;
+        if(memory?.typing&&same&&document.activeElement===document.body)field.focus({preventScroll:true});
+        field.oninput=()=>{draft=field.value;};
+        quick.onsubmit=e=>{
+          e.preventDefault();
+          const title=field.value.trim();
+          if(!title)return field.focus();
+          taskList('inbox',true).push({id:api.id(),time:'',title,done:false});
+          draft='';
+          api.save();
+          const pool=$('.tl-pool');
+          pool.scrollTop=pool.scrollHeight;
+          $('.tl-quick input').focus({preventScroll:true});
+        };
+      }
+      const guide=document.createElement('span');
+      guide.className='tl-guide';
+      guide.setAttribute('aria-hidden','true');
+      const clearGuide=()=>guide.remove();
+      grid.onpointermove=e=>{
+        if(pointer||e.pointerType!=='mouse'||!e.target.matches('.tl-column'))return clearGuide();
+        const time=clamp(snap(minuteAt(e.target,e.clientY)),0,1425);
+        if(guide.parentNode!==e.target)e.target.appendChild(guide);
+        guide.style.top=percent(time);
+        guide.textContent='+ '+clock(time);
+      };
+      grid.onpointerleave=grid.onscroll=clearGuide;
+      root.onpointerdown=e=>{clearGuide();down(e);};
+      root.oncontextmenu=e=>{if(e.target.closest('.tl-item'))e.preventDefault();};
+      root.addEventListener('click',e=>{
+        if(!e.target.matches('.tl-column')||e.detail===0)return;
+        const a=clamp(snap(minuteAt(e.target,e.clientY)),0,1425);
+        api.editTask(null,e.target.dataset.date,clock(a),clock(Math.min(1440,a+60)));
+      });
+      if(api.motion&&effect&&(!same||effect==='tab')){
+        all('.tl-column').forEach((col,i)=>col.animate([{opacity:.32,translate:'0 6px'},{opacity:1,translate:'0 0'}],
+          {duration:280,delay:i*24,easing:'ease-out',fill:'backwards'}));
+      }
+    }
+
+    // One gesture can cross the inbox, the all-day row and the scrollable time grid.
+    // Keep the original data untouched until release, even when scrolling while dragging.
+    function down(e){
+      if(pointer||!e.isPrimary||e.button!==0||e.target.closest('.check,.tl-menu'))return;
+      const card=e.target.closest('.tl-item'),column=e.target.closest('.tl-column');
+      if(!card&&(!e.target.matches('.tl-column')||e.pointerType!=='mouse'))return;
+      const source=card?.dataset.scope||column.dataset.date;
+      const record=card&&taskList(source).find(t=>t.id===card.dataset.id);
+      if(card&&!record)return;
+      const minute=column?minuteAt(column,e.clientY):null;
+      pointer={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,minute,
+        record,source,card,column,edge:e.target.closest('[data-resize]')?.dataset.resize,
+        a:record?.time?minutes(record.time):0,b:record?.time?end(record):60,
+        root:$('.timeline'),grid:$('.tl-grid'),pin:$('.tl-pinned'),axis:$('.tl-axis')};
+      document.addEventListener('pointermove',move,{passive:false});
+      document.addEventListener('pointerup',up);
+      document.addEventListener('pointercancel',stop);
+      window.addEventListener('blur',stop);
+    }
+    function move(e){
+      const p=pointer;
+      if(p?.id!==e.pointerId)return;
+      p.x=e.clientX;p.y=e.clientY;
+      if(!p.active){
+        if(Math.hypot(p.x-p.x0,p.y-p.y0)<5)return;
+        p.active=true;
+        p.root.setPointerCapture(p.id);
+        document.body.classList.add('tl-dragging');
+        p.card?.classList.add('tl-moving');
+        p.preview=document.createElement('div');
+        p.preview.className='tl-preview';
+        p.tip=document.createElement('div');
+        p.tip.className='tl-tip';
+        for(const el of [p.preview,p.tip])el.style.setProperty('--tone',p.card?.style.getPropertyValue('--tone')||'var(--accent)');
+        document.body.appendChild(p.tip);
+        p.frame=requestAnimationFrame(autoScroll);
+      }
+      if(e.cancelable)e.preventDefault();
+      preview(p);
+    }
+    function autoScroll(){
+      const p=pointer;
+      if(!p?.active)return;
+      const r=p.grid.getBoundingClientRect(),top=Math.max(0,p.pin.getBoundingClientRect().bottom),left=p.axis.getBoundingClientRect().right;
+      const bottom=Math.min(r.bottom,phone.matches?$('nav').getBoundingClientRect().top:innerHeight);
+      const speed=(v,l,h)=>v<l+32?-Math.ceil((l+32-v)/4):v>h-32?Math.ceil((v-h+32)/4):0;
+      if(p.x>=left&&p.x<=r.right&&p.y>=top&&p.y<=bottom){
+        const dx=p.edge||!p.card?0:speed(p.x,left,r.right),dy=speed(p.y,top,bottom);
+        if(dx||dy){p.grid.scrollBy(dx,dy);preview(p);}
+      }
+      p.frame=requestAnimationFrame(autoScroll);
+    }
+    function destination(p){
+      const el=document.elementFromPoint(p.x,p.y);
+      let zone=el?.closest('.tl-inbox,[data-tl-inbox],.tl-flex,.tl-column,.tl-head-date');
+      if(!zone)return;
+      const column=zone.matches('.tl-column');
+      if(p.edge||!p.card){
+        if(!column)return;
+        zone=p.column;
+      }
+      if(column){
+        const raw=minuteAt(zone,p.y);
+        let a=p.a,b=p.b;
+        if(!p.card){
+          const from=clamp(snap(p.minute),0,1425),to=clamp(snap(raw),0,1440);
+          a=Math.min(from,to);
+          b=Math.max(from,to,a+15);
+        }else if(p.edge==='start')a=clamp(p.a+snap(raw-p.minute),0,Math.max(p.a,p.b-15));
+        else if(p.edge==='end')b=clamp(p.b+snap(raw-p.minute),Math.min(p.b,p.a+15),1440);
+        else{
+          const span=b-a;
+          a=clamp(p.column?p.a+snap(raw-p.minute):snap(raw),0,1440-span);
+          b=a+span;
+        }
+        return {zone,date:zone.dataset.date,time:clock(a),endTime:clock(b),a,b,
+          label:clock(a)+' – '+clock(b)+'  ·  '+formatLength(b-a)};
+      }
+      if(zone.matches('.tl-head-date')){
+        return {zone,date:zone.dataset.date,time:p.record.time,endTime:p.record.endTime,label:dayName(zone.dataset.date)};
+      }
+      const date=zone.dataset.date||'inbox';
+      const chips=all('.tl-chip',zone).filter(item=>item!==p.card);
+      const horizontal=date!=='inbox'&&api.view==='day';
+      const before=chips.find(item=>{
+        const r=item.getBoundingClientRect();
+        return p.y<r.top||(p.y<r.bottom&&(horizontal?p.x<r.left+r.width/2:p.y<r.top+r.height/2));
+      });
+      return {zone,date,time:'',before:before?.dataset.id||null,insert:before,
+        label:date==='inbox'?'Во входящие':dayName(date)+' · Без времени'};
+    }
+    function preview(p){
+      const place=destination(p);
+      if(hovered!==place?.zone){
+        hovered?.classList.remove('tl-over');
+        hovered=place?.zone;
+        if(place&&place.a==null)hovered.classList.add('tl-over');
+      }
+      p.insert?.classList.remove('tl-insert');
+      p.insert=place?.insert;
+      p.insert?.classList.add('tl-insert');
+      if(place?.a!=null){
+        if(p.preview.parentNode!==place.zone)place.zone.appendChild(p.preview);
+        p.preview.style.top=percent(place.a);
+        p.preview.style.height=percent(place.b-place.a);
+        p.preview.textContent=p.record?.title||'Новая задача';
+      }else p.preview.remove();
+      p.tip.textContent=place?.label||'Отменить';
+      p.tip.style.left=clamp(p.x+12,6,innerWidth-p.tip.offsetWidth-6)+'px';
+      p.tip.style.top=(p.y>62?p.y-52:p.y+18)+'px';
+    }
+    function stop(){
+      const p=pointer;
+      if(!p)return;
+      pointer=null;
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);
+      document.removeEventListener('pointercancel',stop);
+      window.removeEventListener('blur',stop);
+      if(!p.active)return;
+      if(p.root.hasPointerCapture(p.id))p.root.releasePointerCapture(p.id);
+      cancelAnimationFrame(p.frame);
+      p.tip.remove();p.preview.remove();
+      p.insert?.classList.remove('tl-insert');
+      p.card?.classList.remove('tl-moving');
+      hovered?.classList.remove('tl-over');hovered=null;
+      document.body.classList.remove('tl-dragging');
+      cancelClick=true;
+    }
+    function up(e){
+      const p=pointer;
+      if(p?.id!==e.pointerId)return;
+      p.x=e.clientX;p.y=e.clientY;
+      const to=p.active&&destination(p);
+      stop();
+      if(!to)return;
+      if(!p.card)return api.editTask(null,to.date,to.time,to.endTime);
+      if(p.source===to.date&&p.record.time===to.time&&p.record.endTime===to.endTime&&to.before===undefined)return;
+      const id=p.record.id;
+      api.moveTask(id,p.source,to.date,to.time,to.endTime,to.before);
+      if(api.motion)$(`.tl-item[data-id="${id}"]`)?.animate(
+        [{scale:'.97',filter:'brightness(1.45)'},{scale:'1',filter:'brightness(1)'}],
+        {duration:280,easing:'ease-out'});
+    }
+    document.addEventListener('pointerdown',()=>{cancelClick=false;},true);
+    document.addEventListener('click',e=>{
+      if(cancelClick&&e.detail){cancelClick=false;e.stopImmediatePropagation();e.preventDefault();}
+    },true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pointer)stop();});
+    function reflow(){if($('.tl-grid'))api.refresh();}
+    side.addEventListener?.('change',reflow);
+    return {render,switcher,bind,beforeRender,showInbox,focusTime:t=>{nextFocus=minutes(t);},
+      get busy(){return !!pointer;}};
+  };
+})();
+
+</script>
+  <script>
+(() => {
+  'use strict';
   const D = window.DisciplineData, $ = (selector, root=document) => root.querySelector(selector);
   const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
   const main=$('main'), dialog=$('#modal'), menu=$('#menu'), notice=$('#toast');
@@ -3412,8 +4346,9 @@ window.createResults = function createResults(api) {
   const tabs={calendar:['Календарь','calendar'], goals:['Цели','target'], results:['Результаты','chart'], uni:['ВУЗ','university']};
   const prefKey=D.key+'.prefs';
   let prefs={}, data, day, tab='calendar', goalFilter='all', categoryFilter='', results, university, canWrite=true, dirty=false;
-  let sync, timeout, undo, origin, drag, possibleDrag, draggedRow, prevPercent=0, motion, compact=false;
+  let timeline, sync, timeout, undo, origin, drag, possibleDrag, draggedRow, prevPercent=0, motion, compact=false;
   const narrow=window.matchMedia('(max-width: 790px)');
+  const view=()=>['day','week','list'].includes(prefs.view)?prefs.view:narrow.matches?'day':'week';
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const tasks=()=> data.tasks[day]||[];
   const directionFor=t=>data.activities.find(a=>a.title===t.title);
@@ -3453,6 +4388,7 @@ window.createResults = function createResults(api) {
       `<button data-tab="${key}">${icon(i,19)}${label}</button>`).join('');
     $('#settings').innerHTML=icon('settings',21);
     initSections();
+    timeline=window.createTimeline(api);
     render('tab');
     sync=window.createDisciplineSync(api);
   }
@@ -3568,7 +4504,7 @@ window.createResults = function createResults(api) {
         const imported=D.validate(JSON.parse(await file.text()));
         if(!form.isConnected)return;
         modal({title:'Загрузить копию?',body:`<p>Файл «${esc(file.name)}» заменит все данные календаря в этом браузере. При следующей синхронизации изменения попадут и на другие устройства.</p>
-          <p>Задач — ${Object.values(imported.tasks).flat().length}, целей — ${imported.goals.length}, записей времени — ${imported.entries.length}, записей расписания — ${imported.classes.length}.</p>
+          <p>Задач — ${Object.values(imported.tasks).flat().length+(imported.inbox?.length||0)}, целей — ${imported.goals.length}, записей времени — ${imported.entries.length}, записей расписания — ${imported.classes.length}.</p>
           <button type="button" class="btn" data-action="download">${icon('export',16)}Скачать текущие данные</button>`,
           submit:'Заменить',danger:true,onSubmit(){
             data=imported;
@@ -3586,7 +4522,7 @@ window.createResults = function createResults(api) {
   }
   function download(){
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([D.serialize(data,2)],{type:'application/json'}));
     a.download=`Discipline-${now()}.json`;
     document.body.append(a);
     a.click();
@@ -3623,8 +4559,8 @@ window.createResults = function createResults(api) {
     prevPercent=percent;
     return html;
   }
-  function calendar() {
-    const current=dateObj(day), month=current.getMonth();
+  function calendar(base=day) {
+    const current=dateObj(base), month=current.getMonth();
     const start=(new Date(2027,month,1).getDay()+6)%7, len=new Date(2027,month+1,0).getDate();
     let cells='';
     const count=Math.ceil((start+len)/7)*7;
@@ -3665,7 +4601,7 @@ window.createResults = function createResults(api) {
       ${checkbox(t,false)}
       <button class="task-main" data-id="${t.id}" data-action="editTask">
         <span class="task-title">${esc(t.title)}${direction?`<i class="task-match" style="color:${direction.color}">${icon('chart',15)}</i>`:''}</span>
-        ${t.time?`<time datetime="${t.time}">${icon('clock',15)}${t.time}</time>`:''}
+        ${t.time?`<time datetime="${t.time}">${icon('clock',15)}${t.time}${t.endTime?' – '+t.endTime:''}</time>`:''}
       </button>
       <button class="icon-btn more" aria-haspopup="true" data-id="${t.id}" data-action="taskMenu" aria-label="Действия с задачей «${esc(t.title)}»">${icon('dots',21)}</button>
     </li>`;
@@ -3728,6 +4664,7 @@ window.createResults = function createResults(api) {
         <button class="btn" data-action="newGoal">${icon('plus',17)}Добавить цель</button></div>`}`;
   }
   function render(effect='') {
+    timeline?.beforeRender();
     closeMenu();
     if(notice.classList.contains('reward'))notice.hidden=true;
     if(drag)cancelDrag();
@@ -3743,31 +4680,41 @@ window.createResults = function createResults(api) {
     }
     const active=$('nav [aria-current]');
     if(active!==oldTab&&oldTab&&motion)slideHighlight(oldTab,active);
+
+    const grid=tab==='calendar'&&view()!=='list';
+    $('.shell').classList.toggle('has-time',grid);
     if(tab==='calendar'){
       if(!$('.hero',main)){
         main.innerHTML=`<section class="hero">${sky()}<div id="hero-text" aria-live="polite"></div></section>
-         <div class="planner">
-           <aside class="panel calendar" aria-label="Календарь на 2027 год"></aside>
-           <section class="panel plan"></section></div>`;
+         <div id="cal-body"></div>`;
         $('.hero').onpointermove=parallax;
         $('.hero').onpointerleave=()=>$('.scenery',main)?.removeAttribute('style');
         bindSwipe($('.hero'),direction=>selectDay(shift(day,direction)));
-        bindSwipe($('.calendar'),turnPage);
       }
       $('#hero-text').innerHTML=hero();
-      $('.calendar').innerHTML=calendar();
-      $('.plan').innerHTML=plan();
-      if(effect==='tab'||effect==='day'||effect==='month'){
-        $$('.task').forEach((row,i)=>{
-          if(i<10&&motion)row.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],
-            {duration:370,delay:35*i,easing:'cubic-bezier(.16,.7,.25,1)',fill:'backwards'});
-        });
+      const host=$('#cal-body');
+      if(grid){
+        host.innerHTML=timeline.render();
+        timeline.bind(effect);
+      }else{
+        host.innerHTML=`<div class="tl-list-controls">${timeline.switcher()}</div>
+            <div class="planner">
+             <aside class="panel calendar" aria-label="Календарь на 2027 год">${calendar()}</aside>
+             <section class="panel plan">${plan()}</section>
+            </div>`;
+        bindSwipe($('.calendar'),turnPage);
+        if(['tab','day','month'].includes(effect)){
+          $$('.task').forEach((row,i)=>{
+            if(i<10&&motion)row.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],
+              {duration:370,delay:35*i,easing:'cubic-bezier(.16,.7,.25,1)',fill:'backwards'});
+          });
+        }
+        if(effect==='day'||effect==='month'){
+          entrance($('.plan'),'sweep');
+          if(effect==='month')entrance($('.dates'),'sweep');
+        }
       }
-      if(effect==='day'||effect==='month'){
-        entrance($('.hero-copy'),'reveal');
-        entrance($('.plan'),'sweep');
-        if(effect==='month')entrance($('.dates'),'sweep');
-      }
+      if(effect==='day'||effect==='month')entrance($('.hero-copy'),'reveal');
     }else if(tab==='goals'){
       main.innerHTML=goals();
       const select=$('#category-filter');
@@ -3901,40 +4848,96 @@ window.createResults = function createResults(api) {
     input.oninput=refresh;
     refresh();
   }
-  function editRecord(goal,record) {
-    const noun=goal?'цель':'задачу';
-    const title=record?'Изменить '+noun:goal?'Новая цель':'Новая задача';
-    const body=`<div><label class="field"><span>${goal?'Цель':'Задача'}</span>
-       <input type="text" name="title" placeholder="${goal?'Например, пробежать 10 км':'Что нужно сделать?'}" required
-         pattern=".*\\S.*" maxlength="500" autocomplete="off" value="${esc(record?.title||'')}"></label>
-       ${!goal&&data.activities.length?'<div class="title-suggestions" aria-live="polite"></div>':''}</div>
-       ${goal?goalFields(record):`<div class="record-fields">${dateField('Дата',day)}
-       <label class="field"><span>Время <small>по желанию</small></span>
-         <input type="time" name="time" value="${record?.time||''}"></label></div>`}`;
-    const form=modal({title,body,submit:record?'Сохранить':goal?'Добавить цель':'Добавить задачу',onSubmit(fields){
-      const title=fields.get('title').trim(),date=fields.get('date');
-      if(!D.validDay(date)||!title)return false;
+
+  function taskList(date,create=false){
+    if(date==='inbox')return data.inbox||(create?(data.inbox=[]):[]);
+    return data.tasks[date]||(create?(data.tasks[date]=[]):[]);
+  }
+  function positionTask(record,source,target,time,endTime,before) {
+    if(target!=='inbox'&&!D.validDay(target))return;
+    const origin=taskList(source), i=origin.indexOf(record);
+    if(i>=0&&(source!==target||before!==undefined))origin.splice(i,1);
+    const list=taskList(target,true);
+    if(!list.includes(record)){
+      const at=before?list.findIndex(t=>t.id===before):-1;
+      list.splice(at<0?list.length:at,0,record);
+    }
+    record.time=target==='inbox'?'':time||'';
+    if(record.time&&endTime)record.endTime=endTime;
+    else delete record.endTime;
+    if(data.inbox&&!data.inbox.length)delete data.inbox;
+  }
+  function moveTask(id,source,target,time,endTime,before) {
+    const list=taskList(source), record=byID(list,id);
+    if(!record||before===id)return;
+    const old={...record}, after=list[list.indexOf(record)+1]?.id||null, previous=day;
+    positionTask(record,source,target,time,endTime,before);
+    if(target!=='inbox')day=target;
+    const message=target==='inbox'?'Во входящих':dayName(target)+(time?' · '+time+(endTime?' – '+endTime:''):' · Без времени');
+    save(message,'',()=>{
+      positionTask(record,target,source,old.time,old.endTime,after);
+      day=previous;
+      save('Перенос отменён');
+    });
+  }
+  function editTask(record,source=day,time,endTime){
+    const existing=record&&{...record};
+    window.openTaskEditor(api,{record:existing,date:source,time,endTime,onSaved(fields){
       const obj=record||{id:D.id(),done:false};
-      if(goal){
-        const start=fields.get('start');
-        if(!D.validDay(start)||start>date)return false;
-        Object.assign(obj,{title,start,date,category:fields.get('category').trim(),color:fields.get('color')});
-        if(!record){data.goals.push(obj);goalFilter='all';}
-        if(categoryFilter&&categoryFilter!==obj.category)categoryFilter='';
-      }else{
-        obj.title=title;
-        obj.time=fields.get('time').slice(0,5);
-        if(!record||date!==day){
-          if(record)tasks().splice(tasks().indexOf(obj),1);
-          (data.tasks[date]??=[]).push(obj);
-        }
+      const {title,date,time,endTime,color}=fields;
+      obj.title=title;
+      if(color)obj.color=color;
+      else delete obj.color;
+      positionTask(obj,source,date,time,endTime);
+      if(date!=='inbox'){
         day=date;
-      }
-      save(record?'Изменения сохранены':goal?'Цель добавлена':'Задача добавлена');
-      if(!goal)entrance($(`[data-row="${obj.id}"]`),'sweep');
+        if(time)timeline.focusTime(time);
+      }else if(view()!=='list')timeline.showInbox();
+      save(record?'Изменения сохранены':date==='inbox'?'Добавлено во входящие':'Задача добавлена');
+      entrance($(`[data-row="${obj.id}"],.tl-item[data-id="${obj.id}"]`),'sweep');
     }});
-    if(goal)bindGoalFields(form);
-    else bindTitleSuggestions(form);
+  }
+  function editGoal(record) {
+    const body=`<div><label class="field"><span>Цель</span>
+       <input type="text" name="title" placeholder="Например, пробежать 10 км" required
+         pattern=".*\\S.*" maxlength="500" autocomplete="off" value="${esc(record?.title||'')}"></label></div>
+       ${goalFields(record)}`;
+    const form=modal({title:record?'Изменить цель':'Новая цель',body,submit:record?'Сохранить':'Добавить цель',onSubmit(fields){
+      const title=fields.get('title').trim(),date=fields.get('date'),start=fields.get('start');
+      if(!D.validDay(date)||!title||!D.validDay(start)||start>date)return false;
+      const obj=record||{id:D.id(),done:false};
+      Object.assign(obj,{title,start,date,category:fields.get('category').trim(),color:fields.get('color')});
+      if(!record){data.goals.push(obj);goalFilter='all';}
+      if(categoryFilter&&categoryFilter!==obj.category)categoryFilter='';
+      save(record?'Изменения сохранены':'Цель добавлена');
+    }});
+    bindGoalFields(form);
+  }
+  function picker(){
+    let base=day;
+    compact=false;
+    const form=modal({title:'Выбрать дату',body:'<div class="tl-picker"></div>'});
+    const area=$('.tl-picker',form);
+    function draw(){
+      area.innerHTML=calendar(base);
+      const changeMonth=step=>{
+        const m=dateObj(base).getMonth()+step;
+        if(m>=0&&m<12){base=isoDay(m,1);draw();}
+      };
+      area.querySelector('[data-action=prevMonth]').onclick=e=>{e.stopPropagation();e.preventDefault();changeMonth(-1);};
+      area.querySelector('[data-action=nextMonth]').onclick=e=>{e.stopPropagation();e.preventDefault();changeMonth(1);};
+      for(const b of $$('button',area))b.type='button';
+      area.querySelector('[data-action=months]').onclick=e=>{
+        e.stopPropagation();
+        area.innerHTML=`<div class="month-grid">${months.map((label,m)=>
+          `<button type="button" data-pick-month="${m}" aria-pressed="${m===dateObj(base).getMonth()}">${label}</button>`).join('')}</div>`;
+        for(const b of $$('[data-pick-month]',area))b.onclick=()=>{base=isoDay(+b.dataset.pickMonth,1);draw();};
+      };
+      for(const b of $$('[data-action=day]',area))b.onclick=e=>{
+        e.stopPropagation();closeModal();selectDay(b.dataset.date);
+      };
+    }
+    draw();
   }
   function commitCopies(source,dates,one){
     const from=data.tasks[source];
@@ -3983,7 +4986,8 @@ window.createResults = function createResults(api) {
     burst($('#toast i'));
     timeout=setTimeout(()=>{notice.hidden=true;},3900);
   }
-  function toggle(goal,record){
+  function toggle(goal,record,scope=day){
+    if(!goal&&scope!=='inbox')day=scope;
     record.done=!record.done;
     const attr=goal?'checkGoal':'checkTask';
     const selector=`[data-action="${attr}"][data-id="${record.id}"]`;
@@ -3994,12 +4998,12 @@ window.createResults = function createResults(api) {
     if(record.done){
       entrance(button,'pop');
       burst(button);
-      if(!goal&&tasks().every(t=>t.done))dayComplete();
+      if(!goal&&scope!=='inbox'&&tasks().every(t=>t.done))dayComplete();
       if(goal)toast('Цель достигнута!');
     }
   }
-  function remove(goal,record){
-    const date=day, list=goal?data.goals:tasks(), index=list.indexOf(record);
+  function remove(goal,record,scope=day){
+    const date=day, list=goal?data.goals:taskList(scope), index=list.indexOf(record);
     list.splice(index,1);
     save(goal?'Цель удалена':'Задача удалена','',()=>{
       if(!goal){day=date;tab='calendar';}
@@ -4007,14 +5011,20 @@ window.createResults = function createResults(api) {
       save('Запись восстановлена','tab');
     });
   }
-  function menuFor(button,goal,id){
-    const i=tasks().findIndex(t=>t.id===id);
-    const tracked=!goal&&directionFor(tasks()[i]);
+
+  function menuFor(button,goal,id,scope=day){
+    const list=taskList(scope),i=list.findIndex(t=>t.id===id);
+    const tracked=!goal&&directionFor(list[i]);
+    const dated=scope!=='inbox';
+    const extra=view()==='list'?item(id,'up','up','Выше',!i)+item(id,'down','down','Ниже',i===list.length-1):
+      (dated&&list[i]?.time?item(id,'flexTask','clock','Убрать время'):'')+
+      (dated?item(id,'deferTask','inbox','Во входящие'):item(id,'assignTask','calendar','На '+dayName(day)));
     showMenu(button,goal?
       item(id,'editGoal','edit','Изменить')+item(id,'showGoal','calendar','В календарь')+item(id,'removeGoal','trash','Удалить'):
-      item(id,'editTask','edit','Изменить')+item(id,'copyTask','copy','Копировать')+
-      item(id,'activity','chart',tracked?'Открыть график':'В результаты')+
-      item(id,'up','up','Выше',!i)+item(id,'down','down','Ниже',i===tasks().length-1)+item(id,'removeTask','trash','Удалить'));
+      item(id,'editTask','edit','Изменить')+extra+
+      (dated?item(id,'copyTask','copy','Копировать')+item(id,'activity','chart',tracked?'Открыть график':'В результаты'):'')+
+      item(id,'removeTask','trash','Удалить'));
+    for(const b of $$('button',menu))b.dataset.scope=scope;
   }
   function reorder(id,index,focus){
     const list=tasks(),from=list.findIndex(t=>t.id===id);
@@ -4123,7 +5133,11 @@ window.createResults = function createResults(api) {
     if(!button)return;
     if(draggedRow===button&&e.detail>0)return;
     const {action,id,date}=button.dataset;
-    const task=byID(tasks(),id), goal=byID(data.goals,id);
+    const scope=button.closest('[data-scope]')?.dataset.scope||day;
+    const task=byID(taskList(scope),id), goal=byID(data.goals,id);
+    if(button.dataset.view){
+      prefs.view=button.dataset.view;compact=false;storePrefs();render('tab');return;
+    }
     if(!['taskMenu','goalMenu'].includes(action))closeMenu();
     if(button.dataset.tab){
       if(button.dataset.tab!==tab){
@@ -4143,10 +5157,11 @@ window.createResults = function createResults(api) {
       case 'activity': {
         const activity=directionFor(task);
         if(!activity)return results.addFromTask(task.title);
-        results.selectActivity(activity.id,dateObj(day).getMonth()+1);
+        results.selectActivity(activity.id,dateObj(scope).getMonth()+1);
         tab='results';render('tab');return;
       }
       case 'schedule':
+        if(date&&D.validDay(date))day=date;
         university.selectDate(day);
         tab='uni';render('tab');return;
       case 'day': return selectDay(date);
@@ -4161,16 +5176,20 @@ window.createResults = function createResults(api) {
       }
       case 'months': return chooseMonth();
       case 'month': closeModal();return selectMonth(+button.dataset.month);
-      case 'newTask': return editRecord(false);
-      case 'editTask': return editRecord(false,task);
-      case 'removeTask': return remove(false,task);
-      case 'taskMenu': return menuFor(button,false,id);
+      case 'newTask': return editTask(null,scope);
+      case 'editTask': return editTask(task,scope);
+      case 'removeTask': return remove(false,task,scope);
+      case 'deferTask': return moveTask(id,scope,'inbox','');
+      case 'assignTask': return moveTask(id,scope,day,'');
+      case 'flexTask': return moveTask(id,scope,scope,'');
+      case 'picker': return picker();
+      case 'taskMenu': return menuFor(button,false,id,scope);
       case 'up': case 'down': return reorder(id,tasks().indexOf(task)+(action==='up'?-1:1));
-      case 'checkTask': return toggle(false,task);
+      case 'checkTask': return toggle(false,task,scope);
       case 'copy': return window.openCopy(api);
-      case 'copyTask': return window.openCopy(api,task);
-      case 'newGoal': return editRecord(true);
-      case 'editGoal': return editRecord(true,goal);
+      case 'copyTask': return window.openCopy(api,task,scope);
+      case 'newGoal': return editGoal();
+      case 'editGoal': return editGoal(goal);
       case 'checkGoal': return toggle(true,goal);
       case 'removeGoal': return remove(true,goal);
       case 'goalMenu': return menuFor(button,true,id);
@@ -4193,7 +5212,9 @@ window.createResults = function createResults(api) {
   });
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   const api={get data(){return data;},get day(){return day;},esc,icon,save,refresh:render,toast,
-    get busy(){return !!drag||dialog.open;},
+    get busy(){return !!drag||dialog.open||!!timeline?.busy;},
+    get view(){return view();},get prefs(){return prefs;},get motion(){return motion;},
+    storePrefs,dayName,shift,now,dayGoals,checkbox,bindTitleSuggestions,editTask,moveTask,taskList,
     get localReady(){return canWrite&&!dirty;},
     applyCloud(next){
       data=D.write(next);
